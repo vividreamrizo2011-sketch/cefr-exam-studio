@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CEFR Exam Studio">
+  <rect width="64" height="64" rx="14" fill="#0b2447"/>
+  <path d="M14 18h24v7H22v14h16v7H14z" fill="#ffffff"/>
+  <rect x="42" y="18" width="8" height="28" rx="4" fill="#fbbf24"/>
+</svg>

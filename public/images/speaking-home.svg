@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-labelledby="title desc">
+  <title id="title">Quiet home workspace</title>
+  <desc id="desc">A person works at a tidy desk beside a large window with plants, a laptop and a coffee cup.</desc>
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fef3c7"/>
+      <stop offset="1" stop-color="#fffbeb"/>
+    </linearGradient>
+    <linearGradient id="outside" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bae6fd"/>
+      <stop offset="1" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <linearGradient id="desk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b45309"/>
+      <stop offset="1" stop-color="#92400e"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="450" fill="url(#wall)"/>
+  <rect y="390" width="800" height="60" fill="#e7e5e4"/>
+  <g stroke="#d6d3d1" stroke-width="3">
+    <path d="M0 414 H800"/>
+    <path d="M0 438 H800"/>
+  </g>
+
+  <!-- window -->
+  <rect x="70" y="55" width="330" height="230" rx="10" fill="#f8fafc" stroke="#78716c" stroke-width="10"/>
+  <rect x="90" y="75" width="290" height="190" fill="url(#outside)"/>
+  <g opacity="0.85">
+    <rect x="108" y="150" width="44" height="115" fill="#93c5fd"/>
+    <rect x="160" y="122" width="58" height="143" fill="#bfdbfe"/>
+    <rect x="228" y="166" width="38" height="99" fill="#93c5fd"/>
+    <rect x="276" y="135" width="52" height="130" fill="#bfdbfe"/>
+    <rect x="336" y="158" width="30" height="107" fill="#93c5fd"/>
+  </g>
+  <g fill="#e2e8f0" opacity="0.9">
+    <circle cx="245" cy="105" r="18"/>
+    <circle cx="285" cy="100" r="23"/>
+    <circle cx="320" cy="108" r="15"/>
+  </g>
+  <path d="M235 55 V285 M70 170 H400" stroke="#78716c" stroke-width="10"/>
+
+  <!-- desk -->
+  <rect x="430" y="290" width="330" height="24" rx="6" fill="url(#desk)"/>
+  <rect x="455" y="314" width="16" height="92" fill="#78350f"/>
+  <rect x="718" y="314" width="16" height="92" fill="#78350f"/>
+
+  <!-- laptop -->
+  <rect x="500" y="205" width="150" height="88" rx="7" fill="#334155"/>
+  <rect x="510" y="214" width="130" height="70" rx="4" fill="#dbeafe"/>
+  <g fill="#64748b" opacity="0.8">
+    <rect x="522" y="226" width="72" height="5" rx="2.5"/>
+    <rect x="522" y="238" width="96" height="5" rx="2.5"/>
+    <rect x="522" y="250" width="58" height="5" rx="2.5"/>
+    <rect x="522" y="262" width="84" height="5" rx="2.5"/>
+  </g>
+  <path d="M488 293 H662 L676 309 H474 Z" fill="#475569"/>
+  <rect x="540" y="297" width="70" height="8" rx="4" fill="#94a3b8"/>
+
+  <!-- coffee -->
+  <rect x="690" y="248" width="34" height="42" rx="5" fill="#f8fafc"/>
+  <path d="M724 258 q18 0 18 14 t-18 14" fill="none" stroke="#f8fafc" stroke-width="7"/>
+  <path d="M697 240 q6 -10 0 -20 M708 240 q6 -10 0 -20" stroke="#cbd5e1" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <ellipse cx="707" cy="292" rx="22" ry="4" fill="#78350f" opacity="0.25"/>
+
+  <!-- notebook and pen -->
+  <rect x="446" y="258" width="74" height="26" rx="4" fill="#fef9c3" transform="rotate(-6 446 258)"/>
+  <rect x="452" y="263" width="62" height="3" rx="1.5" fill="#a3a3a3" transform="rotate(-6 446 258)"/>
+  <rect x="452" y="270" width="48" height="3" rx="1.5" fill="#a3a3a3" transform="rotate(-6 446 258)"/>
+  <rect x="430" y="272" width="6" height="32" rx="3" fill="#2563eb" transform="rotate(18 430 272)"/>
+
+  <!-- person at desk -->
+  <g>
+    <circle cx="430" cy="188" r="30" fill="#a16207"/>
+    <path d="M400 188 q0 -34 30 -34 q30 0 30 34 q-8 -12 -30 -14 q-22 2 -30 14" fill="#3f2d1a"/>
+    <path d="M386 292 q2 -70 44 -78 q42 8 44 78 z" fill="#0f766e"/>
+    <path d="M400 230 q-18 18 -20 46" stroke="#0f766e" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <path d="M460 230 q18 16 24 38" stroke="#0f766e" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <circle cx="486" cy="270" r="7" fill="#a16207"/>
+  </g>
+
+  <!-- chair -->
+  <path d="M356 300 q0 -92 48 -92" stroke="#334155" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <rect x="352" y="296" width="72" height="16" rx="7" fill="#334155"/>
+  <path d="M362 312 V404 M416 312 V404" stroke="#475569" stroke-width="7"/>
+
+  <!-- shelf with plants and books -->
+  <rect x="620" y="115" width="150" height="10" rx="3" fill="#a16207"/>
+  <rect x="630" y="88" width="10" height="27" fill="#15803d"/>
+  <rect x="642" y="96" width="10" height="19" fill="#166534"/>
+  <rect x="652" y="82" width="12" height="33" fill="#22c55e"/>
+  <rect x="668" y="125" width="12" height="30" fill="#b91c1c"/>
+  <rect x="684" y="120" width="10" height="35" fill="#1d4ed8"/>
+  <rect x="698" y="128" width="13" height="27" fill="#ca8a04"/>
+  <rect x="716" y="122" width="11" height="33" fill="#7e22ce"/>
+  <!-- floor plant -->
+  <path d="M724 390 V330" stroke="#166534" stroke-width="6"/>
+  <g fill="#22c55e">
+    <ellipse cx="724" cy="318" rx="12" ry="24" transform="rotate(-20 724 318)"/>
+    <ellipse cx="710" cy="330" rx="10" ry="22" transform="rotate(-52 710 330)"/>
+    <ellipse cx="738" cy="330" rx="10" ry="22" transform="rotate(52 738 330)"/>
+    <ellipse cx="700" cy="350" rx="9" ry="19" transform="rotate(-70 700 350)"/>
+    <ellipse cx="748" cy="350" rx="9" ry="19" transform="rotate(70 748 350)"/>
+  </g>
+  <path d="M706 390 h36 l-5 42 h-26 z" fill="#c2410c"/>
+
+  <!-- lamp -->
+  <path d="M500 168 h100" stroke="#78716c" stroke-width="5"/>
+  <path d="M550 168 V135" stroke="#78716c" stroke-width="5"/>
+  <path d="M524 135 h52 l-8 -24 h-36 z" fill="#f59e0b"/>
+  <circle cx="550" cy="150" r="7" fill="#fde68a"/>
+
+  <!-- cat on windowsill -->
+  <g fill="#57534e">
+    <ellipse cx="380" cy="282" rx="28" ry="13"/>
+    <circle cx="356" cy="274" r="11"/>
+    <path d="M348 266 l-3 -12 l10 6 z"/>
+    <path d="M361 264 l5 -12 l6 10 z"/>
+    <path d="M404 280 q16 -8 14 -24" stroke="#57534e" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

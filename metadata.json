@@ -1,0 +1,6 @@
+{
+  "name": "CEFR Multilevel Exam Studio",
+  "description": "Comprehensive CEFR B1-C1 English exam preparation suite with proctored Reading, Listening, Writing, Speaking, and Smart Dictionary modules.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-labelledby="title desc">
+  <title id="title">Community centre site plan</title>
+  <desc id="desc">A schematic plan with five lettered areas: sports hall in the east wing, café left of reception, quiet study room upstairs on the west side, children's play area in the courtyard behind reception, and a rooftop garden above the café.</desc>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e2e8f0" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="960" height="540" fill="#f8fafc"/>
+  <rect x="24" y="24" width="912" height="492" fill="url(#grid)" stroke="#94a3b8" stroke-width="3" rx="18"/>
+
+  <!-- compass -->
+  <g font-family="Arial, sans-serif" font-weight="700">
+    <circle cx="610" cy="92" r="26" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+    <path d="M610 72 L619 92 L610 87 L601 92 Z" fill="#0f2a4d"/>
+    <text x="610" y="114" text-anchor="middle" font-size="15" fill="#334155">N</text>
+  </g>
+
+  <!-- E rooftop garden above café (dashed overlay) -->
+  <g>
+    <rect x="74" y="74" width="278" height="132" rx="14" fill="#dcfce7" fill-opacity="0.88" stroke="#16a34a" stroke-width="3" stroke-dasharray="10 7"/>
+    <text x="102" y="118" font-family="Arial, sans-serif" font-size="42" font-weight="800" fill="#166534">E</text>
+    <text x="154" y="112" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#14532d">Rooftop</text>
+    <text x="154" y="140" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#14532d">garden</text>
+    <text x="102" y="176" font-family="Arial, sans-serif" font-size="16" fill="#166534">above the café</text>
+    <path d="M104 190 q22-18 44 0 M168 190 q22-18 44 0" fill="none" stroke="#22c55e" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- C quiet study room west upstairs -->
+  <g>
+    <rect x="74" y="226" width="278" height="132" rx="14" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/>
+    <text x="102" y="278" font-family="Arial, sans-serif" font-size="42" font-weight="800" fill="#1d4ed8">C</text>
+    <text x="154" y="268" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#1e3a5f">Quiet study</text>
+    <text x="154" y="296" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#1e3a5f">room</text>
+    <text x="102" y="330" font-family="Arial, sans-serif" font-size="16" fill="#1e40af">Upstairs · west side · next to lift</text>
+  </g>
+
+  <!-- Lift marker -->
+  <g font-family="Arial, sans-serif">
+    <rect x="376" y="252" width="72" height="80" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+    <text x="412" y="302" text-anchor="middle" font-size="28" font-weight="700" fill="#475569">⇅</text>
+    <text x="412" y="326" text-anchor="middle" font-size="13" fill="#64748b">lift</text>
+  </g>
+
+  <!-- B café left of reception -->
+  <g>
+    <rect x="74" y="386" width="278" height="86" rx="14" fill="#fef3c7" stroke="#d97706" stroke-width="3"/>
+    <text x="102" y="438" font-family="Arial, sans-serif" font-size="42" font-weight="800" fill="#92400e">B</text>
+    <text x="154" y="428" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#78350f">Café</text>
+    <text x="154" y="454" font-family="Arial, sans-serif" font-size="15" fill="#92400e">left of reception</text>
+  </g>
+
+  <!-- Reception and entrance -->
+  <g font-family="Arial, sans-serif">
+    <rect x="386" y="386" width="176" height="86" rx="14" fill="#ffffff" stroke="#0f2a4d" stroke-width="3"/>
+    <text x="474" y="430" text-anchor="middle" font-size="22" font-weight="700" fill="#0f2a4d">Reception</text>
+    <rect x="438" y="490" width="72" height="26" rx="6" fill="#0f2a4d"/>
+    <text x="474" y="508" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">ENTRANCE</text>
+  </g>
+
+  <!-- D courtyard play area behind reception -->
+  <g>
+    <rect x="470" y="226" width="190" height="132" rx="70" fill="#fce7f3" stroke="#db2777" stroke-width="3"/>
+    <text x="496" y="286" font-family="Arial, sans-serif" font-size="42" font-weight="800" fill="#9d174d">D</text>
+    <text x="548" y="272" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#831843">Children's</text>
+    <text x="548" y="298" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#831843">play area</text>
+    <text x="496" y="332" font-family="Arial, sans-serif" font-size="15" fill="#9d174d">courtyard</text>
+  </g>
+
+  <!-- A sports hall east wing -->
+  <g>
+    <rect x="668" y="74" width="222" height="284" rx="16" fill="#ede9fe" stroke="#7c3aed" stroke-width="3"/>
+    <text x="702" y="132" font-family="Arial, sans-serif" font-size="46" font-weight="800" fill="#5b21b6">A</text>
+    <text x="758" y="120" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#4c1d95">Sports</text>
+    <text x="758" y="150" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#4c1d95">hall</text>
+    <text x="702" y="188" font-family="Arial, sans-serif" font-size="16" fill="#6d28d9">East wing</text>
+    <circle cx="724" cy="262" r="34" fill="none" stroke="#7c3aed" stroke-width="3"/>
+    <path d="M690 262 H758 M724 228 V296" stroke="#7c3aed" stroke-width="2"/>
+    <text x="779" y="270" font-family="Arial, sans-serif" font-size="15" fill="#5b21b6">basketball</text>
+    <text x="702" y="330" font-family="Arial, sans-serif" font-size="15" fill="#5b21b6">and badminton</text>
+  </g>
+
+  <!-- Paths -->
+  <path d="M474 386 V358 M561 358 H486 M412 332 V386" fill="none" stroke="#94a3b8" stroke-width="8" stroke-linecap="round" stroke-dasharray="2 12"/>
+
+  <!-- labels -->
+  <text x="48" y="52" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#334155">COMMUNITY CENTRE — GROUND PLAN (SCHEMATIC)</text>
+  <text x="668" y="500" font-family="Arial, sans-serif" font-size="14" fill="#64748b">East wing →</text>
+  <text x="48" y="500" font-family="Arial, sans-serif" font-size="14" fill="#64748b">← West side</text>
+</svg>

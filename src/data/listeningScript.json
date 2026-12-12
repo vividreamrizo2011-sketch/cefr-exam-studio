@@ -1,0 +1,278 @@
+[
+  {
+    "speaker": "Narrator",
+    "voice": "en-GB-SoniaNeural",
+    "text": "CEFR Multilevel Listening Examination. You will hear the whole recording twice. There are six parts and thirty-five questions. Listen carefully and answer the questions as you hear the recording.",
+    "pauseAfterMs": 1100
+  },
+  {
+    "speaker": "Narrator",
+    "voice": "en-GB-SoniaNeural",
+    "text": "Part One. Questions one to eight. You will hear eight short recordings. For each question, choose the best answer, A, B or C.",
+    "pauseAfterMs": 800
+  },
+  {
+    "speaker": "Station announcer",
+    "voice": "en-GB-RyanNeural",
+    "text": "Good morning. The ten twenty service to Oxford will now depart from platform six, not platform three as advertised. Passengers should allow extra time to reach the far end of the station. The café on platform four remains open.",
+    "pauseAfterMs": 500
+  },
+  {
+    "speaker": "Library voicemail",
+    "voice": "en-GB-ThomasNeural",
+    "text": "Hello, this is a message for all library members. The central library will close at six o'clock this Friday for staff training. If you need to renew a book, please use your online account rather than calling the help desk. We reopen at nine on Saturday.",
+    "pauseAfterMs": 500
+  },
+  {
+    "speaker": "Woman",
+    "voice": "en-GB-LibbyNeural",
+    "text": "I came for the six o'clock yoga class, but the instructor is ill.",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Man",
+    "voice": "en-GB-RyanNeural",
+    "text": "The class is cancelled, I'm afraid. You could join the swimming session instead. It's free for members today.",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Woman",
+    "voice": "en-GB-LibbyNeural",
+    "text": "I haven't brought my swimming things. I'll book a personal training session for tomorrow instead.",
+    "pauseAfterMs": 500
+  },
+  {
+    "speaker": "Interviewer",
+    "voice": "en-GB-MaisieNeural",
+    "text": "So, the café shift is Saturday mornings from eight until twelve. Could you start this weekend?",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Candidate",
+    "voice": "en-GB-LibbyNeural",
+    "text": "I'm visiting my sister on Saturday. Could I begin on Sunday afternoon instead?",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Interviewer",
+    "voice": "en-GB-MaisieNeural",
+    "text": "That works. We're closed on Sunday, so come in at two for training with the manager.",
+    "pauseAfterMs": 500
+  },
+  {
+    "speaker": "Travel presenter",
+    "voice": "en-GB-MaisieNeural",
+    "text": "Ferry services between the mainland and St Aidan's Island are cancelled this afternoon because of high winds. Passengers with tickets can use the number fourteen bus, which leaves from outside the ferry terminal every thirty minutes. Refunds are available online, but please do not travel to the port unless you already have a bus booking.",
+    "pauseAfterMs": 500
+  },
+  {
+    "speaker": "Office voicemail",
+    "voice": "en-GB-MaisieNeural",
+    "text": "Hi, it's Priya. The budget meeting has moved from Room twelve to Room four because the projector there is being repaired. We'll still start at half past two, and I'll send the figures by email this morning. Please bring your laptop.",
+    "pauseAfterMs": 500
+  },
+  {
+    "speaker": "Museum announcement",
+    "voice": "en-GB-ThomasNeural",
+    "text": "Welcome to the City Museum. Photography is allowed in most galleries, but please switch off your flash, as bright light can damage old paintings. Large bags should be left in the lockers near the entrance. The special exhibition on Roman coins is on the first floor.",
+    "pauseAfterMs": 500
+  },
+  {
+    "speaker": "Workshop leader",
+    "voice": "en-GB-RyanNeural",
+    "text": "Ready to fix your own bike? Our free repair workshop takes place on the first Saturday of every month. Bring your bicycle and a helmet if you have one. We provide all the tools. The session starts at ten and lasts two hours, and no booking is needed.",
+    "pauseAfterMs": 900
+  },
+  {
+    "speaker": "Narrator",
+    "voice": "en-GB-SoniaNeural",
+    "text": "Part Two. Questions nine to fourteen. You will hear a telephone conversation about volunteering at an arts festival. Complete the notes with a word or short phrase.",
+    "pauseAfterMs": 800
+  },
+  {
+    "speaker": "Coordinator",
+    "voice": "en-GB-LibbyNeural",
+    "text": "Good morning, Riverside Arts Festival volunteers. How can I help?",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Caller",
+    "voice": "en-GB-RyanNeural",
+    "text": "Hello. I'd like to volunteer at this year's festival. Could you tell me the dates?",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Coordinator",
+    "voice": "en-GB-LibbyNeural",
+    "text": "Of course. The festival runs from Friday the twelfth to Sunday the fourteenth of July. We need helpers for all three days.",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Caller",
+    "voice": "en-GB-RyanNeural",
+    "text": "Great. Where should I meet the team on the first day?",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Coordinator",
+    "voice": "en-GB-LibbyNeural",
+    "text": "Come to the Town Hall at nine o'clock on Friday morning. We'll give you a badge and a timetable there.",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Caller",
+    "voice": "en-GB-RyanNeural",
+    "text": "Is there any training before the festival?",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Coordinator",
+    "voice": "en-GB-LibbyNeural",
+    "text": "Yes, we're running a training session on Wednesday evening at seven. It lasts about an hour and a half.",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Caller",
+    "voice": "en-GB-RyanNeural",
+    "text": "Perfect. And can I order a festival T-shirt?",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Coordinator",
+    "voice": "en-GB-LibbyNeural",
+    "text": "Certainly. What size would you like?",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Caller",
+    "voice": "en-GB-RyanNeural",
+    "text": "Medium, please.",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Coordinator",
+    "voice": "en-GB-LibbyNeural",
+    "text": "No problem. Most volunteers start at the information desk, and then we rotate people between the stages and the ticket office.",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Caller",
+    "voice": "en-GB-RyanNeural",
+    "text": "That sounds good. Is there anything I should bring?",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Coordinator",
+    "voice": "en-GB-LibbyNeural",
+    "text": "Please bring a reusable water bottle. There are fountains around the site, and it can get very warm in July.",
+    "pauseAfterMs": 900
+  },
+  {
+    "speaker": "Narrator",
+    "voice": "en-GB-SoniaNeural",
+    "text": "Part Three. Questions fifteen to eighteen. You will hear four speakers talking about reducing food waste. Match each speaker with the statement that best summarises their opinion. There are two extra statements.",
+    "pauseAfterMs": 800
+  },
+  {
+    "speaker": "Speaker 1",
+    "voice": "en-GB-MaisieNeural",
+    "text": "I used to buy food for the week without checking what was already in the fridge. Now I plan every meal on Sunday and check the shelves before I go shopping. I know exactly what I'll cook, so very little goes bad.",
+    "pauseAfterMs": 600
+  },
+  {
+    "speaker": "Speaker 2",
+    "voice": "en-GB-ThomasNeural",
+    "text": "We started a project in our primary school. The children weigh the food left on their plates and learn why throwing it away matters. They go home and tell their parents, so the message spreads through the whole family.",
+    "pauseAfterMs": 600
+  },
+  {
+    "speaker": "Speaker 3",
+    "voice": "en-GB-LibbyNeural",
+    "text": "In our village, everyone knows everyone. If someone has too much fruit, they leave it in the community box, and if they need something, they take it. That kind of sharing is much harder to organise in a big city.",
+    "pauseAfterMs": 600
+  },
+  {
+    "speaker": "Speaker 4",
+    "voice": "en-GB-RyanNeural",
+    "text": "Our café now offers smaller portions, but customers still don't understand how much food is wasted across the city. People need simple labels and a public campaign explaining what they can do at home.",
+    "pauseAfterMs": 900
+  },
+  {
+    "speaker": "Narrator",
+    "voice": "en-GB-SoniaNeural",
+    "text": "Part Four. Questions nineteen to twenty-three. You will hear a guide describing a new community centre. Label the plan. Choose the correct area, A, B, C, D or E, for each question.",
+    "pauseAfterMs": 800
+  },
+  {
+    "speaker": "Guide",
+    "voice": "en-GB-LibbyNeural",
+    "text": "Welcome to the new community centre. We're standing in the main entrance, with reception directly ahead. The café will be in the room to the left of reception, where you can sit and watch the square. Behind reception, the courtyard is being turned into a children's play area, with soft surfaces and a small climbing frame. If you go upstairs, the quiet study room is on the west side, next to the lift. The large hall in the east wing will be the sports hall, with space for basketball and badminton. Finally, the rooftop garden above the café will grow vegetables and provide outdoor seating in summer.",
+    "pauseAfterMs": 900
+  },
+  {
+    "speaker": "Narrator",
+    "voice": "en-GB-SoniaNeural",
+    "text": "Part Five. Questions twenty-four to twenty-nine. You will hear three longer extracts. For each question, choose the best answer, A, B or C.",
+    "pauseAfterMs": 800
+  },
+  {
+    "speaker": "Host",
+    "voice": "en-GB-MaisieNeural",
+    "text": "Dr Patel, some cities are removing cars from their centres. What is the main benefit?",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Dr Patel",
+    "voice": "en-GB-ThomasNeural",
+    "text": "The obvious one is cleaner air, but the biggest surprise is economic. Shops in pedestrian zones often see more customers because people stay longer and walk between stores. However, deliveries must be planned carefully. If vans can't reach businesses early in the morning, traders lose confidence in the scheme.",
+    "pauseAfterMs": 700
+  },
+  {
+    "speaker": "Student A",
+    "voice": "en-US-AriaNeural",
+    "text": "Many students believe that staying up late before an exam helps them remember more. In fact, sleep is when the brain consolidates new information. A short review before bed can be useful, but sacrificing sleep to study for several extra hours usually reduces concentration the next day. Students who keep a regular bedtime perform more consistently than those who cram all night.",
+    "pauseAfterMs": 700
+  },
+  {
+    "speaker": "Colleague",
+    "voice": "en-GB-LibbyNeural",
+    "text": "How's your placement at the design studio?",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Intern",
+    "voice": "en-GB-RyanNeural",
+    "text": "Really useful. I've been shadowing a project manager and learning how to present ideas to clients. The only problem is that I spend too long on small design details, so I've started setting a timer for each task.",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Colleague",
+    "voice": "en-GB-LibbyNeural",
+    "text": "That sounds sensible. Will they offer you a job?",
+    "pauseAfterMs": 250
+  },
+  {
+    "speaker": "Intern",
+    "voice": "en-GB-RyanNeural",
+    "text": "Not immediately, but they've asked me to come back for a paid internship in September.",
+    "pauseAfterMs": 900
+  },
+  {
+    "speaker": "Narrator",
+    "voice": "en-GB-SoniaNeural",
+    "text": "Part Six. Questions thirty to thirty-five. You will hear a short lecture about citizen science. Complete the summary with a word or short phrase.",
+    "pauseAfterMs": 800
+  },
+  {
+    "speaker": "Lecturer",
+    "voice": "en-GB-ThomasNeural",
+    "text": "Citizen science is the name given to research in which members of the public help collect data. A project might ask volunteers to count birds in a local park, photograph insects, or measure rainfall. The most successful projects use simple mobile apps, so people can record observations without special training. Scientists value the sheer volume of observations. A small research team could never gather so much information alone. In cities, volunteers often monitor air quality, helping planners identify streets where pollution is highest. To keep participants motivated, organisers share results regularly and explain how the data has been used. But there is a limitation. Some records lack accuracy, so researchers must check unusual entries before they are added to a national database.",
+    "pauseAfterMs": 900
+  },
+  {
+    "speaker": "Narrator",
+    "voice": "en-GB-SoniaNeural",
+    "text": "This is the end of the listening paper.",
+    "pauseAfterMs": 600
+  }
+]
