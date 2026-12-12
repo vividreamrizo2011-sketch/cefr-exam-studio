@@ -4,7 +4,9 @@ A full-length CEFR B1–C1 English exam simulator with proctored Reading, Listen
 
 The exam works without signing in. Accounts only add cross-device score sync and the public ranking.
 
-**Live exam demo:** <https://multilevel-exam.netlify.app> (older static build)
+**Live site:** <https://cefr-exam-studio.onrender.com> — free Render service, so the first visit after a quiet period may take about a minute to wake.
+
+**Static backup:** <https://multilevel-exam.netlify.app> — exam, dictionary and AI Tutor only; accounts and the leaderboard need the Render server.
 
 ## Exam at a glance
 

@@ -40,7 +40,7 @@ class FileStore {
   constructor(rootDir) {
     this.kind = "file";
     this.warning =
-      "This preview keeps leaderboard accounts on temporary server storage, so they may reset after a restart. Your scores also stay saved on this device.";
+      "This deployment keeps leaderboard accounts on temporary server storage, so they may reset after a restart. Your scores also stay saved on this device.";
     this.filePath = path.join(rootDir, "studio-data.json");
     this.data = { version: 1, users: [], scores: {} };
     this.writeQueue = Promise.resolve();
