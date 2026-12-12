@@ -59,7 +59,7 @@ The production site runs on Render's free web-service tier. Free services sleep 
 
 1. Push this repository to GitHub.
 2. In Render, choose **New → Blueprint**, select the repository, and apply `render.yaml`.
-3. Render builds with `npm ci && npm run build` and starts with `npm start`.
+3. Render builds with `npm ci --include=dev && npm run build` and starts with `npm start`.
 
 The Netlify static build is still supported. `netlify.toml` sets the build command, publish directory, SPA fallback, and long-lived caching for hashed assets, audio and images. Drag the generated `dist/` folder onto <https://app.netlify.com/drop>, or run `npx netlify-cli deploy --prod` after logging in. No environment variables or server functions are needed.
 
