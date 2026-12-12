@@ -33,7 +33,7 @@ const NAV_ITEMS: { id: Exclude<ModuleId, "overview">; label: string }[] = [
   { id: "listening", label: "Listening" },
   { id: "writing", label: "Writing" },
   { id: "speaking", label: "Speaking" },
-  { id: "collections", label: "Collections" },
+  { id: "collections", label: "Levels" },
   { id: "dictionary", label: "Dictionary" },
   { id: "tutor", label: "AI Tutor" },
   { id: "leaderboard", label: "Leaderboard" },
