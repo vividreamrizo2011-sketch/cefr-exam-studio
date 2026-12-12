@@ -2,6 +2,7 @@ import { WRITING_TASKS } from "../data/writingPaper";
 import type {
   SpeakingEvaluationResponse,
   WritingGradeResponse,
+  WritingTaskSpec,
 } from "../types/exam";
 import { countWords, getCefrBandFromScore } from "./examLogic";
 
@@ -299,9 +300,10 @@ function localWritingCriteria(
 }
 
 function localWritingGrade(
-  responses: Record<string, string>
+  responses: Record<string, string>,
+  tasks: WritingTaskSpec[] = WRITING_TASKS
 ): WritingGradeResponse {
-  const perTask = WRITING_TASKS.map((task) => {
+  const perTask = tasks.map((task) => {
     const text = responses[task.id] ?? "";
     const criteria = localWritingCriteria(
       text,
@@ -360,9 +362,10 @@ function localWritingGrade(
 
 function normalizeWritingGrade(
   raw: Record<string, unknown>,
-  responses: Record<string, string>
+  responses: Record<string, string>,
+  tasks: WritingTaskSpec[] = WRITING_TASKS
 ): WritingGradeResponse {
-  const local = localWritingGrade(responses);
+  const local = localWritingGrade(responses, tasks);
   const rawCriteria =
     raw.criteria && typeof raw.criteria === "object"
       ? (raw.criteria as Record<string, unknown>)
@@ -382,7 +385,7 @@ function normalizeWritingGrade(
   const overallBand = asBand(raw.overallBand, overallScore);
   const rawTasks = Array.isArray(raw.tasks) ? raw.tasks : [];
 
-  const tasks = WRITING_TASKS.map((task, index) => {
+  const normalizedTasks = tasks.map((task, index) => {
     const localTask = local.tasks[index];
     const wantedId = task.id.replace("_", "").toLowerCase();
     const wantedLabel = localTask.taskId.replace(/\s+/g, "").toLowerCase();
@@ -424,23 +427,27 @@ function normalizeWritingGrade(
     overallScore,
     summary:
       asText(raw.summary) ||
-      "The examiner evaluated all three tasks. Focus on the next steps for each task before your next attempt.",
+      `The examiner evaluated all ${tasks.length} tasks. Focus on the next steps for each task before your next attempt.`,
     criteria,
-    tasks,
+    tasks: normalizedTasks,
   };
 }
 
 export async function gradeWritingFree(
-  responses: Record<string, string>
+  responses: Record<string, string>,
+  tasks: WritingTaskSpec[] = WRITING_TASKS
 ): Promise<WritingGradeResult> {
-  const sections = WRITING_TASKS.map(
+  const sections = tasks.map(
     (task) => `--- ${task.pageLabel} · ${task.targetLabel} ---
 PROMPT: ${task.senderOrContext} ${task.promptSubject}
 ${task.promptBody.join(" ")}
 CANDIDATE RESPONSE: ${responses[task.id]?.trim() || "(blank)"}`
   ).join("\n\n");
 
-  const userPrompt = `Evaluate all three CEFR writing tasks and return compact JSON only.
+  const taskLabels = tasks
+    .map((task) => task.pageLabel.replace(/^Page \d+ · /, ""))
+    .join(", ");
+  const userPrompt = `Evaluate all ${tasks.length} CEFR writing tasks and return compact JSON only.
 
 ${sections}
 
@@ -464,7 +471,7 @@ Return exactly this shape:
   ]
 }
 
-Use whole numbers 0-10 for every criterion, not descriptions. Include one task object for Task 1.1, one for Task 1.2 and one for Task 2. Bands must be one of: Below B1, B1, B2, C1. If a task is blank, give it a low band and say what is missing. Be strict but constructive.`;
+Use whole numbers 0-10 for every criterion, not descriptions. Include one task object for each task: ${taskLabels}. Bands must be one of: Below B1, B1, B2, C1. If a task is blank, give it a low band and say what is missing. Be strict but constructive.`;
 
   try {
     const raw = await freeChatJson(
@@ -472,12 +479,12 @@ Use whole numbers 0-10 for every criterion, not descriptions. Include one task o
       userPrompt
     );
     return {
-      grade: normalizeWritingGrade(raw, responses),
+      grade: normalizeWritingGrade(raw, responses, tasks),
       source: "ai",
     };
   } catch (error) {
     return {
-      grade: localWritingGrade(responses),
+      grade: localWritingGrade(responses, tasks),
       source: "local",
       notice: describeFreeAiFailure(error),
     };

@@ -10,20 +10,16 @@ import {
   Volume2,
   XCircle,
 } from "lucide-react";
-import {
-  LISTENING_AUDIO_FILE,
-  LISTENING_AUDIO_PLAYS,
-  LISTENING_PARTS,
-  LISTENING_SCRIPT,
-  LISTENING_TOTAL_QUESTIONS,
-} from "../data/listeningPaper";
 import { useExamTimer } from "../hooks/useExamTimer";
 import { useStrictProctoring } from "../hooks/useStrictProctoring";
 import type {
   ExamPhase,
   ExamScoreResult,
+  ListeningCue,
+  ListeningPart,
   ModuleScore,
 } from "../types/exam";
+import { canSpeak, pickEnglishVoice } from "../utils/browserSpeech";
 import {
   computeListeningDurationSeconds,
   formatCountdown,
@@ -32,17 +28,61 @@ import {
 import { ExamToolbar, ProctoringWarningModal } from "./ProctoringModals";
 
 interface ListeningModuleProps {
+  parts: ListeningPart[];
+  totalQuestions: number;
+  script: ListeningCue[];
+  audioFile?: string;
+  audioPlays?: number;
+  estimatedSeconds?: number;
+  collectionId?: string;
+  collectionTitle?: string;
   onScore?: (score: ModuleScore) => void;
 }
 
-export function ListeningModule({ onScore }: ListeningModuleProps) {
+function chunkSpeechText(text: string): string[] {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (!normalized) return [];
+  const sentences =
+    normalized.match(/[^.!?]+[.!?]+["']?|\S[^.!?]*$/g) ?? [normalized];
+  const chunks: string[] = [];
+  for (const sentence of sentences) {
+    let rest = sentence.trim();
+    while (rest.length > 200) {
+      const cut = rest.lastIndexOf(" ", 200);
+      const end = cut > 100 ? cut : 200;
+      chunks.push(rest.slice(0, end).trim());
+      rest = rest.slice(end).trim();
+    }
+    if (rest) chunks.push(rest);
+  }
+  return chunks;
+}
+
+export function ListeningModule({
+  parts,
+  totalQuestions,
+  script,
+  audioFile,
+  audioPlays,
+  estimatedSeconds,
+  collectionId,
+  collectionTitle,
+  onScore,
+}: ListeningModuleProps) {
   const [phase, setPhase] = useState<ExamPhase>("ready");
-  const [audioUrl, setAudioUrl] = useState<string>(LISTENING_AUDIO_FILE);
+  const [audioUrl, setAudioUrl] = useState<string>(audioFile ?? "");
   const [audioSourceLabel, setAudioSourceLabel] = useState<string>(
-    "Built-in full listening paper (6 parts)"
+    audioFile
+      ? "Built-in full listening paper (6 parts)"
+      : "Browser voice listening paper (6 parts)"
   );
-  const [audioDuration, setAudioDuration] = useState<number>(0);
-  const [audioReady, setAudioReady] = useState<boolean>(false);
+  const [audioDuration, setAudioDuration] = useState<number>(
+    !audioFile && estimatedSeconds ? Math.ceil(estimatedSeconds) : 0
+  );
+  const [audioReady, setAudioReady] = useState<boolean>(
+    !audioFile && canSpeak()
+  );
+  const [speechSupported, setSpeechSupported] = useState<boolean>(canSpeak());
   const [audioError, setAudioError] = useState<string | null>(null);
   const [isCustomAudio, setIsCustomAudio] = useState<boolean>(false);
   const [playTwice, setPlayTwice] = useState<boolean>(true);
@@ -60,22 +100,43 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
   const lastAllowedTimeRef = useRef<number>(0);
   const isFinalizingRef = useRef<boolean>(false);
   const customUrlRef = useRef<string | null>(null);
+  const ttsTokenRef = useRef<number>(0);
+  const ttsIntervalRef = useRef<number | null>(null);
+  const ttsTimeoutRef = useRef<number | null>(null);
 
   const allQuestions = useMemo(
-    () => LISTENING_PARTS.flatMap((part) => part.questions ?? []),
-    []
+    () => parts.flatMap((part) => part.questions ?? []),
+    [parts]
   );
   const allGaps = useMemo(
-    () => LISTENING_PARTS.flatMap((part) => part.gapSegments ?? []),
-    []
+    () => parts.flatMap((part) => part.gapSegments ?? []),
+    [parts]
   );
 
-  const plays = playTwice ? LISTENING_AUDIO_PLAYS : 1;
-  const effectiveDuration = audioDuration > 0 ? audioDuration : 0;
+  const configuredPlays = audioPlays === 1 ? 1 : 2;
+  const plays = playTwice ? configuredPlays : 1;
+  const isTtsMode = !audioFile && !isCustomAudio;
+  const effectiveDuration =
+    audioDuration > 0
+      ? audioDuration
+      : estimatedSeconds && estimatedSeconds > 0
+        ? Math.ceil(estimatedSeconds)
+        : 0;
   const totalExamSeconds = computeListeningDurationSeconds(
     effectiveDuration || 90,
     plays
   );
+
+  const stopTtsPlayback = useCallback(() => {
+    ttsTokenRef.current += 1;
+    if (ttsIntervalRef.current !== null) {
+      window.clearInterval(ttsIntervalRef.current);
+      ttsIntervalRef.current = null;
+    }
+    if (canSpeak()) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
 
   const finalizeExam = useCallback(
     (lockedByProctoring = false) => {
@@ -86,6 +147,7 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
       if (el) {
         el.pause();
       }
+      stopTtsPlayback();
 
       const scored = scoreObjectiveItems(
         allQuestions,
@@ -100,9 +162,18 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
         scoreOutOf75: scored.scoreOutOf75,
         band: scored.estimatedBand,
         updatedAt: Date.now(),
+        collectionId,
       });
     },
-    [allGaps, allQuestions, gapAnswers, mcqAnswers, onScore]
+    [
+      allGaps,
+      allQuestions,
+      collectionId,
+      gapAnswers,
+      mcqAnswers,
+      onScore,
+      stopTtsPlayback,
+    ]
   );
 
   const timer = useExamTimer(() => finalizeExam(false));
@@ -115,13 +186,141 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
     },
   });
 
+  const speakTtsPass = useCallback(
+    async (token: number, pass: number): Promise<boolean> => {
+      const passDuration =
+        estimatedSeconds && estimatedSeconds > 0
+          ? Math.ceil(estimatedSeconds)
+          : 0;
+      const startedAt = performance.now();
+      setPlayCount(pass);
+      setCurrentAudioTime(0);
+
+      if (ttsIntervalRef.current !== null) {
+        window.clearInterval(ttsIntervalRef.current);
+      }
+      const interval = window.setInterval(() => {
+        if (ttsTokenRef.current !== token) return;
+        if (canSpeak()) window.speechSynthesis.resume();
+        if (passDuration > 0) {
+          const elapsed = (performance.now() - startedAt) / 1000;
+          setCurrentAudioTime(Math.min(passDuration, elapsed));
+        }
+      }, 250);
+      ttsIntervalRef.current = interval;
+
+      let heardAnyChunk = false;
+      try {
+        for (const cue of script) {
+          if (ttsTokenRef.current !== token) return false;
+          for (const chunk of chunkSpeechText(cue.text)) {
+            if (ttsTokenRef.current !== token) return false;
+            const heard = await new Promise<boolean>((resolve) => {
+              if (!canSpeak()) {
+                resolve(false);
+                return;
+              }
+              const utterance = new SpeechSynthesisUtterance(chunk);
+              utterance.lang = "en-GB";
+              utterance.rate = 0.96;
+              utterance.pitch = /woman|student|speaker 2|speaker 4/i.test(
+                cue.speaker
+              )
+                ? 1.04
+                : 0.94;
+              const voice = pickEnglishVoice();
+              if (voice) utterance.voice = voice;
+              utterance.onend = () => resolve(true);
+              utterance.onerror = () => resolve(false);
+              try {
+                window.speechSynthesis.speak(utterance);
+              } catch {
+                resolve(false);
+              }
+            });
+            heardAnyChunk = heardAnyChunk || heard;
+            if (ttsTokenRef.current !== token) return false;
+          }
+
+          const pauseMs = Math.max(250, cue.pauseAfterMs ?? 250);
+          await new Promise<void>((resolve) => {
+            ttsTimeoutRef.current = window.setTimeout(() => {
+              ttsTimeoutRef.current = null;
+              resolve();
+            }, pauseMs);
+          });
+          if (ttsTokenRef.current !== token) return false;
+        }
+      } finally {
+        if (ttsIntervalRef.current === interval) {
+          window.clearInterval(interval);
+          ttsIntervalRef.current = null;
+        }
+      }
+
+      if (ttsTokenRef.current !== token) return false;
+      if (passDuration > 0) setCurrentAudioTime(passDuration);
+      return heardAnyChunk;
+    },
+    [estimatedSeconds, script]
+  );
+
+  const startTtsPlayback = useCallback(async () => {
+    if (!canSpeak()) {
+      setSpeechSupported(false);
+      setPlaybackBlocked(true);
+      setAudioError(
+        "Browser voice playback is not available in this browser. Please use a recent Chrome or Edge browser for generated listening collections."
+      );
+      return;
+    }
+
+    setSpeechSupported(true);
+    const token = ++ttsTokenRef.current;
+    setAudioStarted(true);
+    setAudioFinished(false);
+    setPlaybackBlocked(false);
+    setAudioError(null);
+
+    try {
+      const firstHeard = await speakTtsPass(token, 0);
+      if (ttsTokenRef.current !== token) return;
+      if (!firstHeard) {
+        setPlaybackBlocked(true);
+        setAudioStarted(false);
+        setAudioError(
+          "Browser voice playback could not start. Please use a recent Chrome or Edge browser, enable sound, and press Start Audio."
+        );
+        return;
+      }
+
+      if (playTwice && configuredPlays > 1) {
+        const secondHeard = await speakTtsPass(token, 1);
+        if (ttsTokenRef.current !== token) return;
+        if (!secondHeard) {
+          setPlaybackBlocked(true);
+          setAudioStarted(false);
+          return;
+        }
+      }
+
+      setAudioFinished(true);
+      setAudioStarted(false);
+    } catch {
+      if (ttsTokenRef.current !== token) return;
+      setPlaybackBlocked(true);
+      setAudioStarted(false);
+    }
+  }, [configuredPlays, playTwice, speakTtsPass]);
+
   useEffect(() => {
     return () => {
+      stopTtsPlayback();
       if (customUrlRef.current) {
         URL.revokeObjectURL(customUrlRef.current);
       }
     };
-  }, []);
+  }, [stopTtsPlayback]);
 
   const handleLoadedMetadata = () => {
     const el = audioRef.current;
@@ -153,7 +352,7 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
     setPlayCount(0);
     setCurrentAudioTime(0);
     setPlaybackBlocked(false);
-    setIsCustomAudio(isCustomAudio);
+    setAudioError(null);
     lastAllowedTimeRef.current = 0;
     isFinalizingRef.current = false;
     setPhase("active");
@@ -161,11 +360,19 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
       computeListeningDurationSeconds(effectiveDuration || 90, plays)
     );
     // Starting the exam is a user gesture, so browsers permit autoplay here.
-    void playAudio();
+    if (isTtsMode) {
+      void startTtsPlayback();
+    } else {
+      void playAudio();
+    }
   };
 
   const handleStartAudioFallback = () => {
-    void playAudio();
+    if (isTtsMode) {
+      void startTtsPlayback();
+    } else {
+      void playAudio();
+    }
   };
 
   const handleTimeUpdate = () => {
@@ -179,7 +386,7 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
     const el = audioRef.current;
     if (!el || isFinalizingRef.current) return;
 
-    if (playTwice && playCount < LISTENING_AUDIO_PLAYS - 1) {
+    if (playTwice && playCount < configuredPlays - 1) {
       setPlayCount((count) => count + 1);
       el.currentTime = 0;
       void el.play().catch(() => setPlaybackBlocked(true));
@@ -217,6 +424,7 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    stopTtsPlayback();
     if (customUrlRef.current) {
       URL.revokeObjectURL(customUrlRef.current);
     }
@@ -227,10 +435,13 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
     setIsCustomAudio(true);
     setAudioDuration(0);
     setAudioReady(false);
+    setAudioStarted(false);
+    setAudioFinished(false);
     setAudioError(null);
   };
 
   const handleReset = () => {
+    stopTtsPlayback();
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
@@ -243,10 +454,18 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
     setMcqAnswers({});
     setGapAnswers({});
     setResult(null);
-    setAudioUrl(LISTENING_AUDIO_FILE);
-    setAudioSourceLabel("Built-in full listening paper (6 parts)");
-    setAudioDuration(0);
-    setAudioReady(false);
+    setAudioUrl(audioFile ?? "");
+    setAudioSourceLabel(
+      audioFile
+        ? "Built-in full listening paper (6 parts)"
+        : "Browser voice listening paper (6 parts)"
+    );
+    setAudioDuration(
+      !audioFile && estimatedSeconds ? Math.ceil(estimatedSeconds) : 0
+    );
+    setSpeechSupported(canSpeak());
+    setAudioReady(!audioFile && canSpeak());
+    setAudioError(null);
     setAudioStarted(false);
     setAudioFinished(false);
     setPlayCount(0);
@@ -260,8 +479,8 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
 
   const isEditable = phase === "active";
   const progressPct =
-    audioDuration > 0
-      ? Math.min(100, Math.round((currentAudioTime / audioDuration) * 100))
+    effectiveDuration > 0
+      ? Math.min(100, Math.round((currentAudioTime / effectiveDuration) * 100))
       : 0;
   const answeredCount = useMemo(() => {
     const choices = allQuestions.filter(
@@ -285,8 +504,8 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
       />
 
       <ExamToolbar
-        moduleTitle="Module 2: CEFR Listening Examination"
-        cefrMeta={`6 parts · ${LISTENING_TOTAL_QUESTIONS} questions · recording plays ${plays}× · time depends on audio length`}
+        moduleTitle={`Module 2: CEFR Listening Examination${collectionTitle ? ` — ${collectionTitle}` : ""}`}
+        cefrMeta={`${parts.length} parts · ${totalQuestions} questions · recording plays ${plays}× · ${isTtsMode ? "browser voice" : "audio"} + 2:00 transfer`}
         phase={phase}
         secondsRemaining={phase === "ready" ? null : timer.secondsLeft}
         proctoring={proctoring}
@@ -297,57 +516,74 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
         }}
         onReset={handleReset}
         startLabel={
-          audioReady ? "Begin Listening Exam" : "Loading listening audio..."
+          isTtsMode
+            ? speechSupported
+              ? "Begin Listening Exam"
+              : "Browser voice unavailable"
+            : audioReady
+              ? "Begin Listening Exam"
+              : "Loading listening audio..."
         }
         submitLabel="Submit Listening Answers"
-        disableStart={!audioReady}
+        disableStart={isTtsMode ? !speechSupported : !audioReady}
       />
 
-      <audio
-        ref={audioRef}
-        src={audioUrl}
-        preload="auto"
-        onLoadedMetadata={handleLoadedMetadata}
-        onCanPlay={() => setAudioReady(true)}
-        onTimeUpdate={handleTimeUpdate}
-        onEnded={handleAudioEnded}
-        onPause={handleGuardPause}
-        onSeeking={handleGuardSeeking}
-        onError={() =>
-          setAudioError(
-            "The listening audio could not be loaded. Check that public/audio/cefr-listening-paper.mp3 exists."
-          )
-        }
-        className="hidden"
-      />
+      {audioUrl && (
+        <audio
+          ref={audioRef}
+          src={audioUrl}
+          preload="auto"
+          onLoadedMetadata={handleLoadedMetadata}
+          onCanPlay={() => setAudioReady(true)}
+          onTimeUpdate={handleTimeUpdate}
+          onEnded={handleAudioEnded}
+          onPause={handleGuardPause}
+          onSeeking={handleGuardSeeking}
+          onError={() =>
+            setAudioError(
+              audioFile
+                ? `The listening audio could not be loaded. Check that ${audioFile} exists.`
+                : "The custom listening audio could not be loaded. Please choose another audio file."
+            )
+          }
+          className="hidden"
+        />
+      )}
 
       {phase === "ready" && (
         <section className="rounded-2xl border border-slate-200 bg-white shadow-[0_2px_18px_rgba(15,23,42,0.06)] p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 className="font-serif text-lg font-semibold text-slate-900">
-                Built-In Listening Paper
+                {audioFile
+                  ? "Built-In Listening Paper"
+                  : collectionTitle
+                    ? `${collectionTitle} Listening Paper`
+                    : "Listening Paper"}
               </h2>
               <p className="mt-1 text-sm text-slate-600">
                 Active track:{" "}
                 <strong className="font-semibold text-slate-900">
                   {audioSourceLabel}
                 </strong>
-                {audioReady && (
+                {(audioReady || isTtsMode) && effectiveDuration > 0 && (
                   <>
                     {" "}
-                    ({formatCountdown(audioDuration)} per play ·{" "}
+                    ({formatCountdown(effectiveDuration)} per play ·{" "}
                     {formatCountdown(totalExamSeconds)} total with transfer)
                   </>
                 )}
               </p>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                This paper loads automatically with 6 parts and 35 questions:
-                short dialogues and monologues, festival note completion,
+                This paper contains {parts.length} parts and {totalQuestions}{" "}
+                questions: short dialogues and monologues, note completion,
                 speaker matching, map labelling, three longer multiple-choice
-                extracts, and a lecture summary. The recording plays twice,
-                followed by a 2-minute answer-transfer window. Pause, rewind
-                and fast-forward are locked as soon as the exam begins.
+                extracts, and a lecture summary.{" "}
+                {isTtsMode
+                  ? `Your browser voice will read the recording aloud without showing the transcript during the exam. The paper plays ${playTwice ? "twice" : "once"}, followed by a 2-minute answer-transfer window.`
+                  : `The recording plays ${playTwice ? "twice" : "once"}, followed by a 2-minute answer-transfer window.`}{" "}
+                Pause, rewind and fast-forward are locked as soon as the exam
+                begins.
               </p>
             </div>
 
@@ -379,9 +615,15 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
               {audioError}
             </p>
           )}
-          {!audioReady && !audioError && (
+          {isTtsMode && !speechSupported && !audioError && (
+            <p role="alert" className="mt-3 text-xs font-medium text-red-700">
+              Browser voice playback is unavailable here. Please use a recent
+              Chrome or Edge browser for this generated listening collection.
+            </p>
+          )}
+          {!isTtsMode && !audioReady && !audioError && (
             <p className="mt-3 text-xs font-medium text-slate-500">
-              Loading the built-in audio file…
+              Loading the listening audio file…
             </p>
           )}
         </section>
@@ -479,7 +721,7 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
               />
             </div>
             <span className="font-mono text-xs text-slate-500 tabular-nums">
-              {formatCountdown(audioDuration)}
+              {formatCountdown(effectiveDuration)}
             </span>
             {audioStarted && (
               <Lock
@@ -491,7 +733,7 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
 
           {isEditable && (
             <p className="mt-3 font-mono text-xs text-slate-500 tabular-nums">
-              {answeredCount} / {LISTENING_TOTAL_QUESTIONS} questions answered
+              {answeredCount} / {totalQuestions} questions answered
             </p>
           )}
         </section>
@@ -541,7 +783,7 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
 
       {phase !== "ready" && (
         <div className="space-y-6">
-          {LISTENING_PARTS.map((part) => (
+          {parts.map((part) => (
             <section
               key={part.id}
               className="rounded-2xl border border-slate-200 bg-white shadow-[0_2px_18px_rgba(15,23,42,0.06)] p-6"
@@ -763,7 +1005,7 @@ export function ListeningModule({ onScore }: ListeningModuleProps) {
                 Listening Transcript
               </h3>
               <div className="mt-3 space-y-2.5 text-sm text-slate-700">
-                {LISTENING_SCRIPT.map((cue, idx) => (
+                {script.map((cue, idx) => (
                   <p key={idx}>
                     <strong className="font-semibold text-slate-900">
                       {cue.speaker}:

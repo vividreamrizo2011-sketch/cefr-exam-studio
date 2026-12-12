@@ -9,8 +9,16 @@ import {
   verifyPassword,
   verifyToken,
 } from "./auth.mjs";
+import {
+  getCollectionBucket,
+  getScoreBuckets,
+  normalizeScoreEnvelope,
+  withoutCollectionBucket,
+  withCollectionBucket,
+} from "./store.mjs";
 
 const MODULES = ["reading", "listening", "writing", "speaking"];
+const DEFAULT_COLLECTION_ID = "collection-001";
 const RATE_BUCKETS = new Map();
 
 class ApiError extends Error {
@@ -61,7 +69,18 @@ function validateRegistration(body) {
   return { username, password, displayName };
 }
 
-function sanitizeScores(raw) {
+function parseCollectionId(value, fallback = DEFAULT_COLLECTION_ID) {
+  if (value === undefined || value === null || value === "") return fallback;
+  const id = String(value);
+  const match = /^collection-(\d{3})$/.exec(id);
+  const number = match ? Number(match[1]) : NaN;
+  if (!Number.isInteger(number) || number < 1 || number > 100) {
+    throw new ApiError(400, "Invalid collection. Use a collection from 001 to 100.");
+  }
+  return id;
+}
+
+function sanitizeScores(raw, collectionId = DEFAULT_COLLECTION_ID) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     throw new ApiError(400, "Scores must be an object.");
   }
@@ -86,6 +105,7 @@ function sanitizeScores(raw) {
       scoreOutOf75: score,
       band: bandForScore(score),
       updatedAt,
+      collectionId,
     };
   }
   return clean;
@@ -104,6 +124,39 @@ function mergeScores(existing, incoming) {
   return merged;
 }
 
+function sanitizeCollectionScores(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new ApiError(400, "Collection scores must be an object.");
+  }
+  const entries = Object.entries(raw);
+  if (entries.length > 100) {
+    throw new ApiError(400, "Too many collections in one score update.");
+  }
+  const clean = {};
+  for (const [collectionId, bucket] of entries) {
+    const validId = parseCollectionId(collectionId, null);
+    clean[validId] = sanitizeScores(bucket, validId);
+  }
+  return clean;
+}
+
+function mergeCollectionScores(existing, incomingBuckets) {
+  let merged = normalizeScoreEnvelope(existing);
+  for (const [collectionId, bucket] of Object.entries(incomingBuckets)) {
+    const current = getCollectionBucket(merged, collectionId);
+    merged = withCollectionBucket(merged, collectionId, mergeScores(current, bucket));
+  }
+  return merged;
+}
+
+function scorePayload(stored) {
+  const normalized = normalizeScoreEnvelope(stored);
+  return {
+    scores: getCollectionBucket(normalized, DEFAULT_COLLECTION_ID),
+    collectionScores: getScoreBuckets(normalized),
+  };
+}
+
 function formatLeaderboard(entries) {
   return entries.map((entry, index) => ({
     rank: index + 1,
@@ -114,6 +167,8 @@ function formatLeaderboard(entries) {
     scores: entry.scores,
     bands: entry.bands,
     updatedAt: entry.updatedAt,
+    collectionId: entry.collectionId ?? null,
+    collectionNumber: entry.collectionNumber ?? null,
   }));
 }
 
@@ -124,7 +179,7 @@ function bearerToken(req) {
 
 export function registerApiRoutes(app, { store, authSecret }) {
   const api = express.Router();
-  api.use(express.json({ limit: "40kb" }));
+  api.use(express.json({ limit: "256kb" }));
 
   const requireAuth = async (req, _res, next) => {
     const payload = verifyToken(bearerToken(req), authSecret);
@@ -168,7 +223,7 @@ export function registerApiRoutes(app, { store, authSecret }) {
     res.status(201).json({
       token: createToken(user, authSecret),
       user: publicUser(user),
-      scores: {},
+      ...scorePayload({}),
     });
   });
 
@@ -188,7 +243,7 @@ export function registerApiRoutes(app, { store, authSecret }) {
     res.json({
       token: createToken(user, authSecret),
       user: publicUser(user),
-      scores: await store.getScores(user.id),
+      ...scorePayload(await store.getScores(user.id)),
     });
   });
 
@@ -196,7 +251,7 @@ export function registerApiRoutes(app, { store, authSecret }) {
     res.setHeader("Cache-Control", "no-store");
     res.json({
       user: publicUser(req.user),
-      scores: await store.getScores(req.user.id),
+      ...scorePayload(await store.getScores(req.user.id)),
     });
   });
 
@@ -204,16 +259,35 @@ export function registerApiRoutes(app, { store, authSecret }) {
     if (!takeRateLimit(`scores:${req.user.id}`, 180, 15 * 60_000)) {
       throw new ApiError(429, "Too many score updates. Wait a moment and try again.");
     }
-    const incoming = sanitizeScores(req.body?.scores);
+    const collectionId = parseCollectionId(req.query.collection ?? req.body?.collectionId);
+    const incomingBuckets =
+      req.body?.collectionScores !== undefined
+        ? sanitizeCollectionScores(req.body.collectionScores)
+        : { [collectionId]: sanitizeScores(req.body?.scores, collectionId) };
+    if (req.body?.scores !== undefined && req.body?.collectionScores !== undefined) {
+      incomingBuckets[collectionId] = mergeScores(
+        incomingBuckets[collectionId] ?? {},
+        sanitizeScores(req.body.scores, collectionId)
+      );
+    }
     const existing = await store.getScores(req.user.id);
-    const merged = mergeScores(existing, incoming);
+    const merged = mergeCollectionScores(existing, incomingBuckets);
     const updatedAt = await store.saveScores(req.user.id, merged);
-    res.json({ scores: merged, updatedAt });
+    res.json({ ...scorePayload(merged), updatedAt });
   });
 
   api.delete("/scores", requireAuth, async (req, res) => {
-    await store.saveScores(req.user.id, {});
-    res.json({ scores: {} });
+    const hasCollectionScope =
+      req.query.collection !== undefined || req.body?.collectionId !== undefined;
+    const existing = await store.getScores(req.user.id);
+    const next = hasCollectionScope
+      ? withoutCollectionBucket(
+          existing,
+          parseCollectionId(req.query.collection ?? req.body?.collectionId)
+        )
+      : { collections: {} };
+    await store.saveScores(req.user.id, next);
+    res.json(scorePayload(next));
   });
 
   api.get("/leaderboard", async (req, res) => {
@@ -221,13 +295,18 @@ export function registerApiRoutes(app, { store, authSecret }) {
     const limit = Number.isFinite(requested)
       ? Math.min(Math.max(requested, 1), 100)
       : 50;
-    const entries = await store.listLeaderboard(limit);
+    const collectionId =
+      req.query.collection !== undefined
+        ? parseCollectionId(req.query.collection)
+        : null;
+    const entries = await store.listLeaderboard(limit, collectionId ?? undefined);
     res.setHeader("Cache-Control", "no-store");
     res.json({
       entries: formatLeaderboard(entries),
       total: entries.length,
       storage: store.kind,
       warning: store.warning ?? null,
+      collectionId,
     });
   });
 

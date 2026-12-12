@@ -5,15 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:api": "node --env-file-if-exists=.env dev-api.mjs",
-    "start": "node --env-file-if-exists=.env server.mjs",
+    "dev:api": "node --env-file-if-exists=.env.local --env-file-if-exists=.env dev-api.mjs",
+    "start": "node --env-file-if-exists=.env.local --env-file-if-exists=.env server.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});\"",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/utils/examLogic.test.ts"
+    "test": "tsx --test src/utils/examLogic.test.ts src/utils/progression.test.ts"
   },
   "dependencies": {
+    "@neon/config": "^1.14.20",
+    "@neon/env": "^2.1.23",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
     "compression": "^1.8.2",

@@ -7,12 +7,12 @@ import {
   Timer,
   Volume2,
 } from "lucide-react";
-import { SPEAKING_PARTS } from "../data/speakingPaper";
 import { useStrictProctoring } from "../hooks/useStrictProctoring";
 import type {
   ExamPhase,
   ModuleScore,
   SpeakingEvaluationResponse,
+  SpeakingPartSpec,
 } from "../types/exam";
 import {
   formatCountdown,
@@ -22,6 +22,9 @@ import { evaluateSpeakingFree } from "../utils/freeAi";
 import { ExamToolbar, ProctoringWarningModal } from "./ProctoringModals";
 
 interface SpeakingModuleProps {
+  parts: SpeakingPartSpec[];
+  collectionId?: string;
+  collectionTitle?: string;
   onScore?: (score: ModuleScore) => void;
 }
 
@@ -87,7 +90,12 @@ function pickMimeType(candidates: string[]): string {
   return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
 }
 
-export function SpeakingModule({ onScore }: SpeakingModuleProps) {
+export function SpeakingModule({
+  parts,
+  collectionId,
+  collectionTitle,
+  onScore,
+}: SpeakingModuleProps) {
   const [phase, setPhase] = useState<ExamPhase>("ready");
   const [selectedPartIdx, setSelectedPartIdx] = useState<number>(0);
   const [selectedQIdx, setSelectedQIdx] = useState<number>(0);
@@ -136,7 +144,7 @@ export function SpeakingModule({ onScore }: SpeakingModuleProps) {
   const recordingStartedAtRef = useRef<number>(0);
   const recordingDurationRef = useRef<number>(0);
 
-  const currentPart = SPEAKING_PARTS[selectedPartIdx];
+  const currentPart = parts[selectedPartIdx] ?? parts[0];
   const currentQuestion =
     currentPart.questions[selectedQIdx] ?? currentPart.questions[0];
   const effectivePrepSeconds =
@@ -560,6 +568,7 @@ export function SpeakingModule({ onScore }: SpeakingModuleProps) {
         scoreOutOf75: sessionAverage,
         band: getCefrBandFromScore(sessionAverage),
         updatedAt: Date.now(),
+        collectionId,
       });
     } catch (err) {
       setEvalError(
@@ -600,7 +609,7 @@ export function SpeakingModule({ onScore }: SpeakingModuleProps) {
       />
 
       <ExamToolbar
-        moduleTitle="Module 4: CEFR Speaking Studio"
+        moduleTitle={`Module 4: CEFR Speaking Studio${collectionTitle ? ` — ${collectionTitle}` : ""}`}
         cefrMeta="Parts 1.1, 1.2, 2 & 3 · Visual prompts · Video + audio · Browser transcript + free AI score /75"
         phase={phase}
         secondsRemaining={null}
@@ -639,7 +648,7 @@ export function SpeakingModule({ onScore }: SpeakingModuleProps) {
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-7">
             <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white shadow-[0_2px_18px_rgba(15,23,42,0.06)] p-2">
-              {SPEAKING_PARTS.map((part, idx) => (
+              {parts.map((part, idx) => (
                 <button
                   key={part.id}
                   type="button"

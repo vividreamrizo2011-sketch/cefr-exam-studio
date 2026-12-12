@@ -2,6 +2,124 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 const MODULES = ["reading", "listening", "writing", "speaking"];
+const DEFAULT_COLLECTION_ID = "collection-001";
+
+function isRecord(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function collectionNumberFromId(id) {
+  const match = /^collection-(\d{3})$/.exec(String(id ?? ""));
+  if (!match) return null;
+  const number = Number(match[1]);
+  return Number.isInteger(number) && number >= 1 && number <= 100 ? number : null;
+}
+
+function isValidCollectionId(id) {
+  return collectionNumberFromId(id) !== null;
+}
+
+function normalizeBucket(raw, collectionId) {
+  if (!isRecord(raw)) return {};
+  const result = {};
+  for (const module of MODULES) {
+    const value = raw[module];
+    if (!isRecord(value)) continue;
+    const score = Number(value.scoreOutOf75);
+    if (!Number.isFinite(score) || score < 0 || score > 75) continue;
+    const updatedAt = Number(value.updatedAt);
+    result[module] = {
+      module,
+      scoreOutOf75: Math.round(score),
+      band: typeof value.band === "string" && value.band ? value.band : "Below B1",
+      updatedAt: Number.isFinite(updatedAt) ? updatedAt : 0,
+      collectionId,
+    };
+  }
+  return result;
+}
+
+function mergeBuckets(first, second) {
+  const merged = { ...first };
+  for (const module of MODULES) {
+    const next = second?.[module];
+    if (!next) continue;
+    const current = merged[module];
+    if (!current || Number(next.updatedAt ?? 0) >= Number(current.updatedAt ?? 0)) {
+      merged[module] = next;
+    }
+  }
+  return merged;
+}
+
+function envelopeFromBuckets(buckets) {
+  const cleanBuckets = {};
+  for (const [collectionId, bucket] of Object.entries(buckets ?? {})) {
+    if (!isValidCollectionId(collectionId)) continue;
+    const clean = normalizeBucket(bucket, collectionId);
+    if (Object.keys(clean).length > 0) cleanBuckets[collectionId] = clean;
+  }
+  const defaultBucket = cleanBuckets[DEFAULT_COLLECTION_ID] ?? {};
+  return { ...defaultBucket, collections: cleanBuckets };
+}
+
+export function normalizeScoreEnvelope(raw) {
+  if (!isRecord(raw)) return { collections: {} };
+
+  let buckets = {};
+  if (isRecord(raw.collections)) {
+    for (const [collectionId, bucket] of Object.entries(raw.collections)) {
+      if (!isValidCollectionId(collectionId)) continue;
+      const clean = normalizeBucket(bucket, collectionId);
+      if (Object.keys(clean).length > 0) buckets[collectionId] = clean;
+    }
+  }
+
+  // Support a direct { "collection-001": {...}, ... } shape as well.
+  for (const [collectionId, bucket] of Object.entries(raw)) {
+    if (!isValidCollectionId(collectionId)) continue;
+    const clean = normalizeBucket(bucket, collectionId);
+    if (Object.keys(clean).length > 0) {
+      buckets[collectionId] = mergeBuckets(buckets[collectionId] ?? {}, clean);
+    }
+  }
+
+  // Legacy flat scores are Collection 001 and mirror the nested default bucket.
+  const legacyBucket = normalizeBucket(raw, DEFAULT_COLLECTION_ID);
+  if (Object.keys(legacyBucket).length > 0) {
+    buckets[DEFAULT_COLLECTION_ID] = mergeBuckets(
+      buckets[DEFAULT_COLLECTION_ID] ?? {},
+      legacyBucket
+    );
+  }
+
+  return envelopeFromBuckets(buckets);
+}
+
+export function getScoreBuckets(raw) {
+  return normalizeScoreEnvelope(raw).collections;
+}
+
+export function getCollectionBucket(raw, collectionId = DEFAULT_COLLECTION_ID) {
+  return getScoreBuckets(raw)[collectionId] ?? {};
+}
+
+export function withCollectionBucket(raw, collectionId, bucket) {
+  const buckets = getScoreBuckets(raw);
+  const clean = normalizeBucket(bucket, collectionId);
+  if (Object.keys(clean).length > 0) {
+    buckets[collectionId] = clean;
+  } else {
+    delete buckets[collectionId];
+  }
+  return envelopeFromBuckets(buckets);
+}
+
+export function withoutCollectionBucket(raw, collectionId) {
+  const buckets = getScoreBuckets(raw);
+  delete buckets[collectionId];
+  return envelopeFromBuckets(buckets);
+}
 
 function averageOf(scores) {
   const values = MODULES.map((module) => scores?.[module]?.scoreOutOf75);
@@ -11,24 +129,59 @@ function averageOf(scores) {
   return Math.round((values.reduce((total, value) => total + value, 0) / 4) * 10) / 10;
 }
 
-function mapLeaderboardRows(rows, limit) {
+function bucketUpdatedAt(bucket) {
+  return MODULES.reduce(
+    (latest, module) => Math.max(latest, Number(bucket?.[module]?.updatedAt ?? 0)),
+    0
+  );
+}
+
+function mapLeaderboardRows(rows, limit, collectionId) {
   return rows
     .map((row) => {
-      const scores = row.scores ?? {};
-      const average = averageOf(scores);
+      const stored = normalizeScoreEnvelope(row.scores ?? {});
+      const buckets = stored.collections;
+      let selectedId = collectionId ?? null;
+      let selectedBucket = collectionId ? (buckets[collectionId] ?? {}) : null;
+
+      if (!collectionId) {
+        let bestAverage = -1;
+        let bestUpdatedAt = Number.POSITIVE_INFINITY;
+        for (const [candidateId, candidateBucket] of Object.entries(buckets)) {
+          const candidateAverage = averageOf(candidateBucket);
+          if (candidateAverage === null) continue;
+          const candidateUpdatedAt = bucketUpdatedAt(candidateBucket);
+          if (
+            candidateAverage > bestAverage ||
+            (candidateAverage === bestAverage && candidateUpdatedAt < bestUpdatedAt)
+          ) {
+            selectedId = candidateId;
+            selectedBucket = candidateBucket;
+            bestAverage = candidateAverage;
+            bestUpdatedAt = candidateUpdatedAt;
+          }
+        }
+      }
+
+      if (!selectedBucket) return null;
+      const average = averageOf(selectedBucket);
       if (average === null) return null;
+      const rowUpdatedAt = Number(row.updatedAt ?? row.updated_at ?? 0);
+      const updatedAt = Math.max(rowUpdatedAt, bucketUpdatedAt(selectedBucket));
       return {
         userId: row.userId ?? row.user_id,
         username: row.username,
         displayName: row.displayName ?? row.display_name,
         overall: average,
         scores: Object.fromEntries(
-          MODULES.map((module) => [module, scores[module]?.scoreOutOf75 ?? null])
+          MODULES.map((module) => [module, selectedBucket[module]?.scoreOutOf75 ?? null])
         ),
         bands: Object.fromEntries(
-          MODULES.map((module) => [module, scores[module]?.band ?? null])
+          MODULES.map((module) => [module, selectedBucket[module]?.band ?? null])
         ),
-        updatedAt: Number(row.updatedAt ?? row.updated_at ?? 0),
+        updatedAt,
+        collectionId: selectedId,
+        collectionNumber: collectionNumberFromId(selectedId),
       };
     })
     .filter(Boolean)
@@ -95,17 +248,17 @@ class FileStore {
   }
 
   async getScores(userId) {
-    return this.data.scores[userId]?.scores ?? {};
+    return normalizeScoreEnvelope(this.data.scores[userId]?.scores ?? {});
   }
 
   async saveScores(userId, scores) {
     const updatedAt = Date.now();
-    this.data.scores[userId] = { scores, updatedAt };
+    this.data.scores[userId] = { scores: normalizeScoreEnvelope(scores), updatedAt };
     await this.persist();
     return updatedAt;
   }
 
-  async listLeaderboard(limit) {
+  async listLeaderboard(limit, collectionId) {
     const rows = this.data.users
       .map((user) => {
         const record = this.data.scores[user.id];
@@ -119,7 +272,7 @@ class FileStore {
         };
       })
       .filter(Boolean);
-    return mapLeaderboardRows(rows, limit);
+    return mapLeaderboardRows(rows, limit, collectionId);
   }
 
   async close() {
@@ -197,7 +350,7 @@ class PostgresStore {
       "SELECT scores FROM studio_scores WHERE user_id = $1",
       [userId]
     );
-    return result.rows[0]?.scores ?? {};
+    return normalizeScoreEnvelope(result.rows[0]?.scores ?? {});
   }
 
   async saveScores(userId, scores) {
@@ -206,29 +359,20 @@ class PostgresStore {
       `INSERT INTO studio_scores (user_id, scores, updated_at)
        VALUES ($1, $2::jsonb, $3)
        ON CONFLICT (user_id) DO UPDATE SET scores = EXCLUDED.scores, updated_at = EXCLUDED.updated_at`,
-      [userId, JSON.stringify(scores), updatedAt]
+      [userId, JSON.stringify(normalizeScoreEnvelope(scores)), updatedAt]
     );
     return updatedAt;
   }
 
-  async listLeaderboard(limit) {
+  async listLeaderboard(limit, collectionId) {
     const result = await this.pool.query(
       `SELECT u.id AS "userId", u.username, u.display_name AS "displayName",
               s.scores, s.updated_at AS "updatedAt"
        FROM studio_users u
        JOIN studio_scores s ON s.user_id = u.id
-       WHERE s.scores ? 'reading' AND s.scores ? 'listening'
-         AND s.scores ? 'writing' AND s.scores ? 'speaking'
-       ORDER BY (
-         (s.scores->'reading'->>'scoreOutOf75')::numeric +
-         (s.scores->'listening'->>'scoreOutOf75')::numeric +
-         (s.scores->'writing'->>'scoreOutOf75')::numeric +
-         (s.scores->'speaking'->>'scoreOutOf75')::numeric
-       ) DESC, s.updated_at ASC
-       LIMIT $1`,
-      [limit]
+       ORDER BY s.updated_at ASC`
     );
-    return mapLeaderboardRows(result.rows, limit);
+    return mapLeaderboardRows(result.rows, limit, collectionId);
   }
 
   async close() {

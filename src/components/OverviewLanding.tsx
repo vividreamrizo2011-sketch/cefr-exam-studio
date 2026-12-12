@@ -14,6 +14,9 @@ import type { ModuleId } from "../types/exam";
 
 interface OverviewLandingProps {
   onSelectModule: (module: ModuleId) => void;
+  activeCollectionNumber?: number;
+  activeCollectionTitle?: string;
+  totalCollections?: number;
   children?: ReactNode;
 }
 
@@ -55,7 +58,7 @@ const MODULES: {
     title: "Writing & AI Examiner",
     meta: "3 Tasks · Same-Theme Task 1 · 42 Ruled Lines Each · AI /75",
     description:
-      "On one shared Community Clean-Up Day theme, write a short informal email to a friend (~50 words) and a formal email to the organiser (120–150 words), then produce a balanced discussion essay (180–200+ words) with live word counts and AI feedback.",
+      "On one shared event theme for the active collection, write a short informal email to a friend (~50 words) and a formal email to the organiser (120–150 words), then produce a balanced discussion essay (180–200+ words) with live word counts and AI feedback.",
     icon: PenTool,
     accentClass: "bg-amber-50 text-amber-700 ring-amber-100",
     cta: "Open Writing",
@@ -97,9 +100,9 @@ const MODULES: {
     id: "leaderboard",
     index: "07",
     title: "Leaderboard & Accounts",
-    meta: "Optional Free Account · Four-Skill Average · Global Ranking",
+    meta: "Optional Free Account · Scores by Collection · Collection Ranking",
     description:
-      "Create a free account to sync your four skill scores across devices and compare your overall result with other learners. Complete all four papers to enter the ranked leaderboard.",
+      "Create a free account to sync your scores by collection across devices and compare your result with other learners in the active collection. Complete all four papers to enter that collection’s ranked leaderboard.",
     icon: Trophy,
     accentClass: "bg-amber-50 text-amber-700 ring-amber-100",
     cta: "Open Leaderboard",
@@ -108,6 +111,9 @@ const MODULES: {
 
 export function OverviewLanding({
   onSelectModule,
+  activeCollectionNumber,
+  activeCollectionTitle,
+  totalCollections = 100,
   children,
 }: OverviewLandingProps) {
   return (
@@ -134,9 +140,19 @@ export function OverviewLanding({
               Writing, and Speaking—with 35-question receptive papers, a
               three-task writing booklet, staged speaking prompts, and an
               interactive vocabulary assistant plus a free AI chat and voice
-              tutor. Each skill is scored out of 75 and combined into one overall
-              band. The exam works without an account; a free account optionally
-              syncs your scores to the global leaderboard.
+              tutor. There are {totalCollections} sequential collections
+              {activeCollectionNumber
+                ? `; you are currently working on Collection ${String(
+                    activeCollectionNumber
+                  ).padStart(3, "0")}${
+                    activeCollectionTitle ? ` — ${activeCollectionTitle}` : ""
+                  }`
+                : ""}
+              . Pass a collection at B1 or above (38/75 average) to unlock
+              the next one. Each skill is scored out of 75 and combined into
+              one overall band. The exam works without an account; a free
+              account optionally syncs your collection scores to the
+              leaderboard.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-4">
               <button
@@ -153,6 +169,13 @@ export function OverviewLanding({
                 className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-medium text-white backdrop-blur transition-colors hover:bg-white/15 whitespace-nowrap shrink-0"
               >
                 <span>Open Reading Assistant</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectModule("collections")}
+                className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-white/10 px-5 py-2.5 text-sm font-medium text-white backdrop-blur transition-colors hover:bg-white/15 whitespace-nowrap shrink-0"
+              >
+                <span>Browse {totalCollections} Collections</span>
               </button>
             </div>
             <p className="mt-4 text-xs text-slate-300">

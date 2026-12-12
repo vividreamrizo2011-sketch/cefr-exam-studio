@@ -6,7 +6,8 @@ export type ModuleId =
   | "speaking"
   | "dictionary"
   | "tutor"
-  | "leaderboard";
+  | "leaderboard"
+  | "collections";
 
 export type ExamPhase = "ready" | "active" | "submitted" | "locked";
 
@@ -228,4 +229,38 @@ export interface ModuleScore {
   scoreOutOf75: number;
   band: string;
   updatedAt: number;
+  collectionId?: string;
+}
+
+export type SkillModule = ModuleScore["module"];
+
+export type ModuleScoreMap = Partial<Record<SkillModule, ModuleScore>>;
+
+export type CollectionScoreMap = Record<string, ModuleScoreMap>;
+
+export interface ListeningPaper {
+  parts: ListeningPart[];
+  script: ListeningCue[];
+  audioFile?: string;
+  audioPlays?: number;
+  totalQuestions: number;
+  estimatedSeconds?: number;
+}
+
+export interface ReadingPaper {
+  parts: ReadingPart[];
+  totalQuestions: number;
+}
+
+export interface ExamCollection {
+  id: string;
+  number: number;
+  title: string;
+  theme: string;
+  cefrRange: string;
+  description: string;
+  reading: ReadingPaper;
+  listening: ListeningPaper;
+  writing: WritingTaskSpec[];
+  speaking: SpeakingPartSpec[];
 }

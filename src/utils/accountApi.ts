@@ -12,6 +12,7 @@ export interface AccountAuthResponse {
   token: string;
   user: AccountUser;
   scores: unknown;
+  collectionScores?: unknown;
 }
 
 export interface LeaderboardEntry {
@@ -23,6 +24,8 @@ export interface LeaderboardEntry {
   scores: Record<string, number | null>;
   bands: Record<string, string | null>;
   updatedAt: number;
+  collectionId?: string;
+  collectionNumber?: number;
 }
 
 export interface LeaderboardResponse {
@@ -195,13 +198,17 @@ export async function loginAccount(input: {
 
 export async function fetchMyAccount(
   token: string
-): Promise<{ user: AccountUser; scores: unknown }> {
-  const payload = await requestJson<{ user: AccountUser; scores: unknown }>(
-    "/auth/me",
-    {},
-    token
-  );
-  requireJsonResponse<{ user: AccountUser; scores: unknown }>(
+): Promise<{ user: AccountUser; scores: unknown; collectionScores?: unknown }> {
+  const payload = await requestJson<{
+    user: AccountUser;
+    scores: unknown;
+    collectionScores?: unknown;
+  }>("/auth/me", {}, token);
+  requireJsonResponse<{
+    user: AccountUser;
+    scores: unknown;
+    collectionScores?: unknown;
+  }>(
     payload,
     "The account server is not available on this deployment."
   );
@@ -215,11 +222,17 @@ export async function fetchMyAccount(
 
 export async function saveRemoteScores(
   token: string,
-  scores: unknown
-): Promise<{ scores: unknown; updatedAt: number }> {
-  const payload = await requestJson<{ scores: unknown; updatedAt: number }>(
-    "/scores",
-    { method: "POST", body: JSON.stringify({ scores }) },
+  scores: unknown,
+  collectionId?: string
+): Promise<{ scores: unknown; collectionScores?: unknown; updatedAt: number }> {
+  const suffix = collectionId ? `?collection=${encodeURIComponent(collectionId)}` : "";
+  const payload = await requestJson<{
+    scores: unknown;
+    collectionScores?: unknown;
+    updatedAt: number;
+  }>(
+    `/scores${suffix}`,
+    { method: "POST", body: JSON.stringify({ scores, collectionId }) },
     token
   );
   requireJsonResponse<{ scores: unknown; updatedAt: number }>(
@@ -229,9 +242,15 @@ export async function saveRemoteScores(
   return payload;
 }
 
-export async function clearRemoteScores(token: string): Promise<void> {
+export async function clearRemoteScores(
+  token: string,
+  collectionId?: string
+): Promise<void> {
+  const suffix = collectionId
+    ? `?collection=${encodeURIComponent(collectionId)}`
+    : "";
   const payload = await requestJson<{ scores: unknown }>(
-    "/scores",
+    `/scores${suffix}`,
     { method: "DELETE" },
     token
   );
@@ -242,10 +261,14 @@ export async function clearRemoteScores(token: string): Promise<void> {
 }
 
 export async function fetchLeaderboard(
-  limit = 50
+  limit = 50,
+  collectionId?: string
 ): Promise<LeaderboardResponse> {
+  const suffix = collectionId
+    ? `&collection=${encodeURIComponent(collectionId)}`
+    : "";
   const payload = await requestJson<LeaderboardResponse>(
-    `/leaderboard?limit=${limit}`
+    `/leaderboard?limit=${limit}${suffix}`
   );
   requireJsonResponse<LeaderboardResponse>(
     payload,

@@ -11,6 +11,9 @@ import { averageSkillScores } from "../utils/examLogic";
 
 interface ResultsDashboardProps {
   scores: ModuleScore[];
+  collectionNumber?: number;
+  collectionTitle?: string;
+  totalCollections?: number;
   onReset?: () => void;
 }
 
@@ -58,10 +61,19 @@ function bandTone(band: string): string {
   return "text-rose-700";
 }
 
-export function ResultsDashboard({ scores, onReset }: ResultsDashboardProps) {
+export function ResultsDashboard({
+  scores,
+  collectionNumber,
+  collectionTitle,
+  totalCollections = 100,
+  onReset,
+}: ResultsDashboardProps) {
   const byModule = new Map(scores.map((score) => [score.module, score]));
   const summary = averageSkillScores(scores);
   const isComplete = summary.completed === 4;
+  const isPassed = isComplete && summary.average >= 38;
+  const hasNextCollection =
+    collectionNumber !== undefined && collectionNumber < totalCollections;
 
   return (
     <section
@@ -71,14 +83,16 @@ export function ResultsDashboard({ scores, onReset }: ResultsDashboardProps) {
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
           <p className="text-xs font-semibold tracking-wide text-blue-700">
-            Overall Results Dashboard
+            {collectionNumber
+              ? `Collection ${String(collectionNumber).padStart(3, "0")}${collectionTitle ? ` · ${collectionTitle}` : ""}`
+              : "Overall Results Dashboard"}
           </p>
           <h2 className="mt-1 font-serif text-2xl font-semibold text-slate-900">
             Four-Skill CEFR Profile
           </h2>
           <p className="mt-1 text-xs text-slate-500">
             Each skill is scored out of 75. The overall result is the average of
-            all four skills.
+            all four skills in this collection.
           </p>
         </div>
 
@@ -100,6 +114,24 @@ export function ResultsDashboard({ scores, onReset }: ResultsDashboardProps) {
               </span>
             )}
           </p>
+          {isComplete && hasNextCollection && (
+            <p
+              className={`mt-1 text-xs font-medium ${
+                isPassed ? "text-emerald-700" : "text-amber-700"
+              }`}
+            >
+              {isPassed
+                ? `Passed — Collection ${String(
+                    (collectionNumber ?? 0) + 1
+                  ).padStart(3, "0")} is unlocked.`
+                : "Complete below B1 — reach a 38/75 average to unlock the next collection."}
+            </p>
+          )}
+          {isPassed && !hasNextCollection && (
+            <p className="mt-1 text-xs font-medium text-emerald-700">
+              Passed — you have completed the final collection.
+            </p>
+          )}
           {onReset && summary.completed > 0 && (
             <button
               type="button"
@@ -107,7 +139,9 @@ export function ResultsDashboard({ scores, onReset }: ResultsDashboardProps) {
               className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
-              Reset saved scores
+              {collectionNumber
+                ? `Reset Collection ${String(collectionNumber).padStart(3, "0")} scores`
+                : "Reset saved scores"}
             </button>
           )}
         </div>
@@ -161,7 +195,7 @@ export function ResultsDashboard({ scores, onReset }: ResultsDashboardProps) {
           confirm B1.
         </p>
         <p className="font-mono tabular-nums">
-          {summary.completed}/4 skill scores saved on this device
+          {summary.completed}/4 skill scores saved for this collection
         </p>
       </div>
     </section>

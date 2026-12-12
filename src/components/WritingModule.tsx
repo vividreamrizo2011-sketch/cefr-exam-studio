@@ -1,11 +1,11 @@
 import { useCallback, useState } from "react";
 import { AlertCircle, CheckCircle2, FileText } from "lucide-react";
-import { WRITING_TASKS } from "../data/writingPaper";
 import { useStrictProctoring } from "../hooks/useStrictProctoring";
 import type {
   ExamPhase,
   ModuleScore,
   WritingGradeResponse,
+  WritingTaskSpec,
 } from "../types/exam";
 import {
   countWords,
@@ -16,17 +16,27 @@ import { gradeWritingFree } from "../utils/freeAi";
 import { ExamToolbar, ProctoringWarningModal } from "./ProctoringModals";
 
 interface WritingModuleProps {
+  tasks: WritingTaskSpec[];
+  collectionId?: string;
+  collectionTitle?: string;
   onScore?: (score: ModuleScore) => void;
 }
 
-export function WritingModule({ onScore }: WritingModuleProps) {
+function emptyResponses(tasks: WritingTaskSpec[]): Record<string, string> {
+  return Object.fromEntries(tasks.map((task) => [task.id, ""]));
+}
+
+export function WritingModule({
+  tasks,
+  collectionId,
+  collectionTitle,
+  onScore,
+}: WritingModuleProps) {
   const [phase, setPhase] = useState<ExamPhase>("ready");
   const [activePageIndex, setActivePageIndex] = useState<number>(0);
-  const [responses, setResponses] = useState<Record<string, string>>({
-    task1_1: "",
-    task1_2: "",
-    task2: "",
-  });
+  const [responses, setResponses] = useState<Record<string, string>>(() =>
+    emptyResponses(tasks)
+  );
   const [isGrading, setIsGrading] = useState<boolean>(false);
   const [gradeError, setGradeError] = useState<string | null>(null);
   const [gradeNotice, setGradeNotice] = useState<string | null>(null);
@@ -38,10 +48,9 @@ export function WritingModule({ onScore }: WritingModuleProps) {
     async (lockedByProctoring = false) => {
       setGradeError(null);
       setGradeNotice(null);
-      const hasAnyText =
-        responses.task1_1.trim().length > 0 ||
-        responses.task1_2.trim().length > 0 ||
-        responses.task2.trim().length > 0;
+      const hasAnyText = Object.values(responses).some(
+        (text) => text.trim().length > 0
+      );
 
       if (lockedByProctoring && !hasAnyText) {
         setPhase("locked");
@@ -57,7 +66,7 @@ export function WritingModule({ onScore }: WritingModuleProps) {
 
       setIsGrading(true);
       try {
-        const result = await gradeWritingFree(responses);
+        const result = await gradeWritingFree(responses, tasks);
         const graded = result.grade;
         setGradeResult(graded);
         setGradeNotice(result.notice ?? null);
@@ -69,6 +78,7 @@ export function WritingModule({ onScore }: WritingModuleProps) {
             graded.overallBand ||
             getCefrBandFromScore(Math.round(graded.overallScore)),
           updatedAt: Date.now(),
+          collectionId,
         });
       } catch (err) {
         setGradeError(
@@ -81,7 +91,7 @@ export function WritingModule({ onScore }: WritingModuleProps) {
         setIsGrading(false);
       }
     },
-    [onScore, responses]
+    [collectionId, onScore, responses, tasks]
   );
 
   const { proctoring, dismissWarning, resetProctoring } = useStrictProctoring({
@@ -102,7 +112,7 @@ export function WritingModule({ onScore }: WritingModuleProps) {
 
   const handleReset = () => {
     resetProctoring();
-    setResponses({ task1_1: "", task1_2: "", task2: "" });
+    setResponses(emptyResponses(tasks));
     setGradeError(null);
     setGradeNotice(null);
     setGradeResult(null);
@@ -110,7 +120,7 @@ export function WritingModule({ onScore }: WritingModuleProps) {
     setPhase("ready");
   };
 
-  const currentTask = WRITING_TASKS[activePageIndex];
+  const currentTask = tasks[activePageIndex] ?? tasks[0];
   const currentText = responses[currentTask.id] ?? "";
   const wordCount = countWords(currentText);
   const wordStatus = getWordTargetStatus(
@@ -129,8 +139,8 @@ export function WritingModule({ onScore }: WritingModuleProps) {
       />
 
       <ExamToolbar
-        moduleTitle="Module 3: CEFR Writing Paper"
-        cefrMeta="3 tasks · Task 1 same theme (~20 min) · Task 2 essay (~40 min) · AI band score out of 75"
+        moduleTitle={`Module 3: CEFR Writing Paper${collectionTitle ? ` — ${collectionTitle}` : ""}`}
+        cefrMeta={`${tasks.length} tasks · Task 1 same theme (~20 min) · Task 2 essay (~40 min) · AI band score out of 75`}
         phase={phase}
         secondsRemaining={null}
         proctoring={proctoring}
@@ -148,12 +158,12 @@ export function WritingModule({ onScore }: WritingModuleProps) {
             Writing Booklet Structure
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            Complete all three writing pages in about one hour. Task 1 uses
-            one shared Community Clean-Up Day announcement: write an informal
-            email to a friend (~50 words) and a formal email to the organiser
-            (120–150 words). Task 2 is a discussion essay (180–200+ words).
-            Each page pins your prompt at the top above a 42-line ruled exam
-            sheet. Click{" "}
+            Complete all {tasks.length} writing pages in about one hour.
+            Task 1 uses one shared event announcement for this collection:
+            write an informal email to a friend (~50 words) and a formal
+            email to the organiser (120–150 words). Task 2 is a discussion
+            essay (180–200+ words). Each page pins your prompt at the top
+            above a 42-line ruled exam sheet. Click{" "}
             <strong className="font-semibold text-slate-900">
               Begin Writing Exam
             </strong>{" "}
@@ -271,7 +281,7 @@ export function WritingModule({ onScore }: WritingModuleProps) {
             aria-label="Writing task pages"
             className="flex flex-wrap items-center gap-1 rounded-2xl border border-slate-200 bg-white shadow-[0_2px_18px_rgba(15,23,42,0.06)] p-2"
           >
-            {WRITING_TASKS.map((task, idx) => {
+            {tasks.map((task, idx) => {
               const count = countWords(responses[task.id] ?? "");
               const isSelected = activePageIndex === idx;
               return (

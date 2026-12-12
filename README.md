@@ -1,6 +1,6 @@
 # CEFR Multilevel Exam Studio
 
-A full-length CEFR B1–C1 English exam simulator with proctored Reading, Listening, Writing and Speaking papers, free AI examiner feedback, a smart dictionary reader, a free AI chat/voice tutor, and an optional account-based leaderboard.
+A CEFR B1–C1 English exam simulator with **100 sequential full exam collections**. Every collection contains proctored Reading, Listening, Writing and Speaking papers, free AI examiner feedback, a smart dictionary reader, a free AI chat/voice tutor, and an optional account-based leaderboard. Collection 1 starts open; passing it at B1 or above unlocks Collection 2, and so on through Collection 100.
 
 The exam works without signing in. Accounts only add cross-device score sync and the public ranking.
 
@@ -13,14 +13,17 @@ The exam works without signing in. Accounts only add cross-device score sync and
 | Module | Format | Timing | Scoring |
 | --- | --- | --- | --- |
 | **Reading** | 5 parts · 35 questions: gap-fill, notice matching, heading matching, MCQ + True/False/Not Given, summary completion | 60:00 strict timer | /75 |
-| **Listening** | 6 parts · 35 questions: short dialogues, notes, speaker matching, map labelling, MCQ, lecture summary | 2 plays of the full recording + 2:00 transfer | /75 |
+| **Listening** | 6 parts · 35 questions: short dialogues, notes, speaker matching, map labelling, MCQ, lecture summary. Collection 001 uses the bundled MP3; Collections 002–100 use browser voice playback | 2 plays + 2:00 transfer | /75 |
 | **Writing** | 3 pages · Task 1.1 informal message (~50 words) · Task 1.2 formal email (120–150 words) · Task 2 essay (180–200+ words) | Untimed practice, 42 ruled lines per page | Free AI examiner /75 |
 | **Speaking** | Part 1.1 personal questions · Part 1.2 visual comparison · Part 2 picture-set monologue · Part 3 discussion | Session-based | Free AI examiner /75, averaged across graded responses |
+| **Collections** | 100 full four-skill papers with different topics, passages, listening scripts and writing/speaking prompts | Sequential unlocking | Per-collection four-skill profile |
 | **Dictionary** | Meanings, phonetics, translation, examples, synonyms and an illustration; upload `.txt`, `.md`, `.pdf` or `.docx` | Always available | — |
 | **AI Tutor** | Free text chat plus browser voice input and spoken replies | Always available | — |
 | **Leaderboard** | Optional free account, four-skill average, public ranking | Always available | — |
 
 Official band boundaries: **below 38 = Below B1**, **38–50 = B1**, **51–64 = B2**, **65–75 = C1**. The overall band is the average of the four skill scores and is shown on the overview dashboard.
+
+**Collection progression:** Collection 1 is unlocked. Completing all four skills in a collection with an average of at least 38/75 (B1) unlocks the next collection. Scores, progress and the selected collection are stored per collection on the device, and sync to an optional account.
 
 ## Features
 
@@ -32,8 +35,9 @@ Official band boundaries: **below 38 = Below B1**, **38–50 = B1**, **51–64 =
 - If the free AI service is cooling down, Writing and Speaking fall back to a transparent local estimate instead of failing, so practice is never blocked.
 - Dictionary uploads are parsed entirely in the browser: PDF text via PDF.js, Word text via Mammoth, plus plain text and Markdown. Files are never uploaded to the server.
 - The AI Tutor supports free text chat and a voice mode that chains browser speech recognition → free Pollinations AI → browser speech synthesis. Conversations are saved locally.
-- Optional accounts use scrypt-hashed passwords and signed 30-day sessions. Scores sync automatically after every module, and the leaderboard ranks learners who completed all four skills by their overall average.
-- Module scores persist in `localStorage` whether or not an account is used.
+- Optional accounts use scrypt-hashed passwords and signed 30-day sessions. Scores sync automatically after every module, and the leaderboard ranks learners who completed all four skills in a collection by that collection's overall average.
+- Module scores persist in `localStorage` per collection whether or not an account is used. Legacy flat scores migrate automatically into Collection 001.
+- Generated listening collections use the browser's speech synthesis instead of a large MP3. Chrome or Edge is recommended for reliable voice playback.
 
 ## Requirements
 
@@ -76,7 +80,7 @@ npm run build
 npm start
 ```
 
-Then open <http://localhost:3000>. Without `AUTH_SECRET`, sessions reset whenever the server restarts; without `DATABASE_URL`, accounts use the local JSON store.
+Then open <http://localhost:3000>. Without `AUTH_SECRET`, sessions reset whenever the server restarts; without `DATABASE_URL`, accounts use the local JSON store. `npm start` and `npm run dev:api` load `.env.local` (written by the Neon CLI) and then `.env`.
 
 ## Deployment
 
@@ -94,8 +98,8 @@ Without a database, the server falls back to `data/studio-data.json`. That is fi
 
 For free persistent storage:
 
-1. Create a free [Neon](https://neon.tech) project (no credit card required). Supabase or any PostgreSQL provider also works.
-2. Copy the Postgres connection string.
+1. Create a free [Neon](https://neon.tech) project (no credit card required). Supabase or any PostgreSQL provider also works. This repository is already linked to a Neon project via the Neon CLI (`neon.ts` + `.env.local`).
+2. Copy the Postgres connection string (or let `neon init` pull it into `.env.local`).
 3. In Render, open the service → **Environment** → add `DATABASE_URL` with that connection string.
 4. Redeploy or restart the service. The server creates its tables automatically.
 
@@ -121,10 +125,10 @@ Pollinations' free tier allows roughly one text request every 45 seconds and 100
 
 ## Accounts and privacy
 
-- Accounts store only a username, display name, scrypt password hash and module scores. No email address is collected.
+- Accounts store only a username, display name, scrypt password hash and per-collection module scores. No email address is collected.
 - Passwords are hashed with a random salt; plaintext passwords are never stored.
 - Sessions use HMAC-signed bearer tokens with a 30-day expiry. The token is stored in `localStorage`.
-- The public leaderboard exposes the display name, username, four skill scores, overall score and completion date. It never exposes password hashes or session tokens.
+- The public leaderboard exposes the display name, username, the ranked collection's four skill scores, overall score and completion date. It never exposes password hashes or session tokens.
 - Signing out keeps local scores on the device. Signing in again merges local and remote scores by their latest update time.
 - Speaking video and audio stay in the browser; only the recognised transcript is sent to the AI examiner.
 - AI Tutor messages are sent to Pollinations. Voice audio is handled by the browser's speech-recognition service; the app itself does not upload microphone audio.
@@ -155,12 +159,13 @@ render.yaml               Render Blueprint for the free sleep-on-idle service
 Dockerfile                Optional container image for other hosts
 netlify.toml              Static hosting option (exam only, no accounts)
 src/
-  components/             Module UIs, AI tutor, leaderboard, dictionary reader
-  data/                   Original full-length paper content and prompts
+  components/             Module UIs, Collection Hub, AI tutor, leaderboard, dictionary reader
+  data/                   Collection 001 papers, 100-topic catalog and collection factory
   hooks/                  Deadline timer, proctoring, local/remote score sync
   types/                  Shared exam, account and speech types
   utils/
     examLogic.ts          /75 scaling, band thresholds, gap matching, tests
+    progression.ts        Collection completion, pass threshold and unlock chain
     freeAi.ts             Keyless Pollinations grading with local fallbacks
     aiChat.ts             Free tutor chat prompts and request handling
     browserSpeech.ts      Speech recognition and spoken-reply helpers
@@ -174,7 +179,8 @@ public/
 
 ## Notes
 
-- All reading, listening, writing and speaking content is original, past-paper-style material written for this project.
-- The bundled listening MP3 is generated speech. It is 9:27.5 long; two plays plus the two-minute transfer window produce a 20:55 exam.
+- All reading, listening, writing and speaking content is original, past-paper-style material written for this project. The 100 collections use original exam-style mock papers, not copied official past papers.
+- Collection 001's bundled listening MP3 is generated speech. It is 9:27.5 long; two plays plus the two-minute transfer window produce a 20:55 exam. Collections 002–100 are played by the browser's speech synthesis, with the timer based on the script length.
+- Collections are generated deterministically from 100 topic profiles, so every collection has a complete 35-question Reading paper, a 35-question Listening paper, three Writing tasks and four Speaking parts.
 - AI bands are practice estimates, not official exam results.
 - PDF and DOCX files are processed locally in the browser and are not stored or sent anywhere.

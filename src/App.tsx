@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { UserRound } from "lucide-react";
 import { AiTutorModule } from "./components/AiTutorModule";
+import { CollectionHub } from "./components/CollectionHub";
 import { DictionaryModule } from "./components/DictionaryModule";
 import { LeaderboardModule } from "./components/LeaderboardModule";
 import { ListeningModule } from "./components/ListeningModule";
@@ -9,19 +10,48 @@ import { ReadingModule } from "./components/ReadingModule";
 import { ResultsDashboard } from "./components/ResultsDashboard";
 import { SpeakingModule } from "./components/SpeakingModule";
 import { WritingModule } from "./components/WritingModule";
+import { collectionNumberFromId } from "./data/collectionCatalog";
+import {
+  COLLECTION_SUMMARIES,
+  getCollectionById,
+  getCollectionByNumber,
+  getDefaultCollectionId,
+} from "./data/collectionFactory";
 import { useModuleScores } from "./hooks/useModuleScores";
-import type { ModuleId } from "./types/exam";
+import type { ModuleId, ModuleScore } from "./types/exam";
 import { averageSkillScores } from "./utils/examLogic";
+import {
+  getHighestUnlockedCollectionNumber,
+  isCollectionUnlocked,
+} from "./utils/progression";
+
+const SELECTED_COLLECTION_STORAGE_KEY =
+  "cefr-exam-studio:selected-collection:v1";
 
 const NAV_ITEMS: { id: Exclude<ModuleId, "overview">; label: string }[] = [
   { id: "reading", label: "Reading" },
   { id: "listening", label: "Listening" },
   { id: "writing", label: "Writing" },
   { id: "speaking", label: "Speaking" },
+  { id: "collections", label: "Collections" },
   { id: "dictionary", label: "Dictionary" },
   { id: "tutor", label: "AI Tutor" },
   { id: "leaderboard", label: "Leaderboard" },
 ];
+
+function getInitialSelectedCollectionId(): string {
+  if (typeof window === "undefined") return getDefaultCollectionId();
+  const params = new URLSearchParams(window.location.search);
+  const requested = params.get("collection");
+  if (requested && getCollectionById(requested)) return requested;
+  try {
+    const stored = window.localStorage.getItem(SELECTED_COLLECTION_STORAGE_KEY);
+    if (stored && getCollectionById(stored)) return stored;
+  } catch {
+    // Ignore blocked storage.
+  }
+  return getDefaultCollectionId();
+}
 
 export default function App() {
   const [activeModule, setActiveModule] = useState<ModuleId>(() => {
@@ -33,6 +63,7 @@ export default function App() {
         mod === "listening" ||
         mod === "writing" ||
         mod === "speaking" ||
+        mod === "collections" ||
         mod === "dictionary" ||
         mod === "tutor" ||
         mod === "leaderboard"
@@ -46,10 +77,14 @@ export default function App() {
     return "overview";
   });
 
+  const [selectedCollectionId, setSelectedCollectionId] = useState<string>(
+    getInitialSelectedCollectionId
+  );
+
   const {
-    scores,
+    scoreBuckets,
     recordScore,
-    resetScores,
+    resetCollection,
     user,
     isAuthLoading,
     accountError,
@@ -58,8 +93,58 @@ export default function App() {
     login,
     logout,
     clearAccountError,
-  } = useModuleScores();
-  const overall = averageSkillScores(scores);
+  } = useModuleScores(selectedCollectionId);
+
+  const selectedCollectionNumber =
+    collectionNumberFromId(selectedCollectionId) ?? 1;
+  const effectiveCollectionId = isCollectionUnlocked(
+    selectedCollectionNumber,
+    scoreBuckets
+  )
+    ? selectedCollectionId
+    : COLLECTION_SUMMARIES[
+        getHighestUnlockedCollectionNumber(
+          COLLECTION_SUMMARIES.length,
+          scoreBuckets
+        ) - 1
+      ]?.id ?? getDefaultCollectionId();
+  const activeCollection =
+    getCollectionById(effectiveCollectionId) ?? getCollectionByNumber(1)!;
+  const activeScores = Object.values(
+    scoreBuckets[activeCollection.id] ?? {}
+  );
+  const overall = averageSkillScores(activeScores);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        SELECTED_COLLECTION_STORAGE_KEY,
+        selectedCollectionId
+      );
+    } catch {
+      // Ignore blocked storage.
+    }
+    const params = new URLSearchParams(window.location.search);
+    params.set("collection", selectedCollectionId);
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`
+    );
+  }, [selectedCollectionId]);
+
+  const handleSelectCollection = (collectionId: string) => {
+    const number = collectionNumberFromId(collectionId);
+    if (!number || !getCollectionById(collectionId)) return;
+    if (!isCollectionUnlocked(number, scoreBuckets)) return;
+    setSelectedCollectionId(collectionId);
+    setActiveModule("overview");
+  };
+
+  const recordActiveScore = (score: ModuleScore) => {
+    recordScore({ ...score, collectionId: activeCollection.id });
+  };
 
   return (
     <div className="min-h-screen bg-transparent text-slate-900">
@@ -137,7 +222,8 @@ export default function App() {
                 aria-label={`Overall result: ${overall.average} out of 75, band ${overall.band}, ${overall.completed} of 4 skills completed`}
               >
                 <span className="block text-[10px] font-medium uppercase tracking-wide text-slate-300">
-                  Overall · {overall.completed}/4 skills
+                  Collection {String(activeCollection.number).padStart(3, "0")} ·{" "}
+                  {overall.completed}/4 skills
                 </span>
                 <span className="block font-mono text-xs font-semibold text-white tabular-nums">
                   {overall.average}/75 · {overall.band}
@@ -186,16 +272,77 @@ export default function App() {
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
         {activeModule === "overview" && (
-          <OverviewLanding onSelectModule={setActiveModule}>
-            <ResultsDashboard scores={scores} onReset={resetScores} />
+          <OverviewLanding
+            onSelectModule={setActiveModule}
+            activeCollectionNumber={activeCollection.number}
+            activeCollectionTitle={activeCollection.title}
+            totalCollections={COLLECTION_SUMMARIES.length}
+          >
+            <CollectionHub
+              summaries={COLLECTION_SUMMARIES}
+              scoreBuckets={scoreBuckets}
+              activeCollectionId={activeCollection.id}
+              onSelectCollection={handleSelectCollection}
+            />
+            <ResultsDashboard
+              scores={activeScores}
+              collectionNumber={activeCollection.number}
+              collectionTitle={activeCollection.title}
+              totalCollections={COLLECTION_SUMMARIES.length}
+              onReset={() => resetCollection(activeCollection.id)}
+            />
           </OverviewLanding>
         )}
-        {activeModule === "reading" && <ReadingModule onScore={recordScore} />}
-        {activeModule === "listening" && (
-          <ListeningModule onScore={recordScore} />
+        {activeModule === "collections" && (
+          <CollectionHub
+            summaries={COLLECTION_SUMMARIES}
+            scoreBuckets={scoreBuckets}
+            activeCollectionId={activeCollection.id}
+            onSelectCollection={handleSelectCollection}
+          />
         )}
-        {activeModule === "writing" && <WritingModule onScore={recordScore} />}
-        {activeModule === "speaking" && <SpeakingModule onScore={recordScore} />}
+        {activeModule === "reading" && (
+          <ReadingModule
+            key={`${activeCollection.id}-reading`}
+            parts={activeCollection.reading.parts}
+            totalQuestions={activeCollection.reading.totalQuestions}
+            collectionId={activeCollection.id}
+            collectionTitle={activeCollection.title}
+            onScore={recordActiveScore}
+          />
+        )}
+        {activeModule === "listening" && (
+          <ListeningModule
+            key={`${activeCollection.id}-listening`}
+            parts={activeCollection.listening.parts}
+            totalQuestions={activeCollection.listening.totalQuestions}
+            script={activeCollection.listening.script}
+            audioFile={activeCollection.listening.audioFile}
+            audioPlays={activeCollection.listening.audioPlays}
+            estimatedSeconds={activeCollection.listening.estimatedSeconds}
+            collectionId={activeCollection.id}
+            collectionTitle={activeCollection.title}
+            onScore={recordActiveScore}
+          />
+        )}
+        {activeModule === "writing" && (
+          <WritingModule
+            key={`${activeCollection.id}-writing`}
+            tasks={activeCollection.writing}
+            collectionId={activeCollection.id}
+            collectionTitle={activeCollection.title}
+            onScore={recordActiveScore}
+          />
+        )}
+        {activeModule === "speaking" && (
+          <SpeakingModule
+            key={`${activeCollection.id}-speaking`}
+            parts={activeCollection.speaking}
+            collectionId={activeCollection.id}
+            collectionTitle={activeCollection.title}
+            onScore={recordActiveScore}
+          />
+        )}
         {activeModule === "dictionary" && <DictionaryModule />}
         {activeModule === "tutor" && <AiTutorModule />}
         {activeModule === "leaderboard" && (
@@ -204,7 +351,10 @@ export default function App() {
             isAuthLoading={isAuthLoading}
             accountError={accountError}
             saveState={saveState}
-            scores={scores}
+            scores={activeScores}
+            collectionId={activeCollection.id}
+            collectionTitle={activeCollection.title}
+            collectionNumber={activeCollection.number}
             onLogin={login}
             onRegister={register}
             onLogout={logout}

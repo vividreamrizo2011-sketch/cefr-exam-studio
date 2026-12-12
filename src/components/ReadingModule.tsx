@@ -1,21 +1,31 @@
 import { Fragment, useCallback, useMemo, useRef, useState } from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
-import { READING_PARTS, READING_TOTAL_QUESTIONS } from "../data/readingPaper";
 import { useExamTimer } from "../hooks/useExamTimer";
 import { useStrictProctoring } from "../hooks/useStrictProctoring";
 import type {
   ExamPhase,
   ExamScoreResult,
   ModuleScore,
+  ReadingPart,
 } from "../types/exam";
 import { READING_EXAM_SECONDS, scoreObjectiveItems } from "../utils/examLogic";
 import { ExamToolbar, ProctoringWarningModal } from "./ProctoringModals";
 
 interface ReadingModuleProps {
+  parts: ReadingPart[];
+  totalQuestions: number;
+  collectionId?: string;
+  collectionTitle?: string;
   onScore?: (score: ModuleScore) => void;
 }
 
-export function ReadingModule({ onScore }: ReadingModuleProps) {
+export function ReadingModule({
+  parts,
+  totalQuestions,
+  collectionId,
+  collectionTitle,
+  onScore,
+}: ReadingModuleProps) {
   const [phase, setPhase] = useState<ExamPhase>("ready");
   const [mcqAnswers, setMcqAnswers] = useState<Record<string, string>>({});
   const [gapAnswers, setGapAnswers] = useState<Record<string, string>>({});
@@ -23,12 +33,12 @@ export function ReadingModule({ onScore }: ReadingModuleProps) {
   const finalizedRef = useRef(false);
 
   const allQuestions = useMemo(
-    () => READING_PARTS.flatMap((part) => part.questions ?? []),
-    []
+    () => parts.flatMap((part) => part.questions ?? []),
+    [parts]
   );
   const allGaps = useMemo(
-    () => READING_PARTS.flatMap((part) => part.gapSegments ?? []),
-    []
+    () => parts.flatMap((part) => part.gapSegments ?? []),
+    [parts]
   );
 
   const finalizeExam = useCallback(
@@ -49,9 +59,10 @@ export function ReadingModule({ onScore }: ReadingModuleProps) {
         scoreOutOf75: scored.scoreOutOf75,
         band: scored.estimatedBand,
         updatedAt: Date.now(),
+        collectionId,
       });
     },
-    [allGaps, allQuestions, gapAnswers, mcqAnswers, onScore]
+    [allGaps, allQuestions, collectionId, gapAnswers, mcqAnswers, onScore]
   );
 
   const timer = useExamTimer(() => finalizeExam(false));
@@ -110,8 +121,8 @@ export function ReadingModule({ onScore }: ReadingModuleProps) {
       />
 
       <ExamToolbar
-        moduleTitle="Module 1: CEFR Reading Comprehension"
-        cefrMeta={`5 parts · ${READING_TOTAL_QUESTIONS} questions · 60-minute limit · Scored out of 75`}
+        moduleTitle={`Module 1: CEFR Reading Comprehension${collectionTitle ? ` — ${collectionTitle}` : ""}`}
+        cefrMeta={`${parts.length} parts · ${totalQuestions} questions · 60-minute limit · Scored out of 75`}
         phase={phase}
         secondsRemaining={phase === "ready" ? null : timer.secondsLeft}
         proctoring={proctoring}
@@ -128,12 +139,13 @@ export function ReadingModule({ onScore }: ReadingModuleProps) {
             Candidate Instructions
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            This paper contains <strong>5 parts and 35 questions</strong>:
-            Part 1 gap-fills a short passage (Q1–6); Part 2 matches statements
-            to eight notices (Q7–14); Part 3 matches headings to six paragraphs
-            (Q15–20); Part 4 combines multiple choice with
-            True/False/Not Given on a longer text (Q21–29); and Part 5
-            completes a summary (Q30–35). Once you click{" "}
+            This paper contains{" "}
+            <strong>
+              {parts.length} parts and {totalQuestions} questions
+            </strong>
+            : a passage gap-fill, statement-to-notice matching,
+            paragraph-heading matching, a longer text with multiple choice
+            and True/False/Not Given, and a summary completion. Once you click{" "}
             <strong className="font-semibold text-slate-900">
               Begin Reading Exam
             </strong>
@@ -191,12 +203,12 @@ export function ReadingModule({ onScore }: ReadingModuleProps) {
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
               <span className="font-medium">Reading paper in progress</span>
               <span className="font-mono text-xs tabular-nums">
-                {answeredCount} / {READING_TOTAL_QUESTIONS} answered
+                {answeredCount} / {totalQuestions} answered
               </span>
             </div>
           )}
 
-          {READING_PARTS.map((part) => (
+          {parts.map((part) => (
             <section
               key={part.id}
               className="rounded-2xl border border-slate-200 bg-white shadow-[0_2px_18px_rgba(15,23,42,0.06)] p-6"

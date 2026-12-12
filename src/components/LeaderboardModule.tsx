@@ -109,6 +109,9 @@ interface LeaderboardModuleProps {
   accountError: string | null;
   saveState: "idle" | "saving" | "saved" | "error";
   scores: ModuleScore[];
+  collectionId?: string;
+  collectionTitle?: string;
+  collectionNumber?: number;
   onLogin: (input: { username: string; password: string }) => Promise<boolean>;
   onRegister: (input: {
     username: string;
@@ -125,6 +128,9 @@ export function LeaderboardModule({
   accountError,
   saveState,
   scores,
+  collectionId,
+  collectionTitle,
+  collectionNumber,
   onLogin,
   onRegister,
   onLogout,
@@ -146,7 +152,7 @@ export function LeaderboardModule({
     setIsLoading(true);
     setLoadError(null);
     try {
-      const response = await fetchLeaderboard(100);
+      const response = await fetchLeaderboard(100, collectionId);
       setData(response);
     } catch (error) {
       setLoadError(
@@ -157,7 +163,7 @@ export function LeaderboardModule({
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [collectionId]);
 
   useEffect(() => {
     void loadLeaderboard();
@@ -205,15 +211,17 @@ export function LeaderboardModule({
             </span>
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-300">
-                Four-skill ranking
+                {collectionNumber
+                  ? `Collection ${String(collectionNumber).padStart(3, "0")} ranking`
+                  : "Best completed collection ranking"}
               </p>
               <h1 className="mt-0.5 font-serif text-xl font-semibold">
                 Leaderboard &amp; Accounts
               </h1>
               <p className="mt-1 max-w-2xl text-xs leading-relaxed text-amber-50">
-                Create a free account to sync your four skill scores and compare
-                your overall CEFR result with other learners. Complete all four
-                skills to enter the ranking.
+                {collectionTitle
+                  ? `Create a free account to sync your scores and compare your ${collectionTitle} result with other learners. Complete all four skills in this collection to enter the ranking.`
+                  : "Create a free account to sync your four skill scores and compare your best completed collection with other learners. Complete all four skills to enter the ranking."}
               </p>
             </div>
           </div>
@@ -275,9 +283,9 @@ export function LeaderboardModule({
                 The first place is still open
               </h2>
               <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-slate-500">
-                No learner has completed all four skills yet. Finish Reading,
-                Listening, Writing and Speaking, then create an account to claim
-                the top spot.
+                {collectionTitle
+                  ? `No learner has completed all four skills in ${collectionTitle} yet. Finish Reading, Listening, Writing and Speaking, then create an account to claim the top spot.`
+                  : "No learner has completed all four skills in a collection yet. Finish Reading, Listening, Writing and Speaking, then create an account to claim the top spot."}
               </p>
             </div>
           )}
@@ -443,8 +451,9 @@ export function LeaderboardModule({
               </div>
 
               <p className="border-t border-slate-100 bg-slate-50 px-4 py-2 text-[10px] text-slate-500">
-                Ranking shows learners with all four skills completed. The overall
-                score is the average of the four skills out of 75.
+                {collectionTitle
+                  ? `Ranking shows learners who completed all four skills in ${collectionTitle}. The overall score is that collection’s four-skill average out of 75.`
+                  : "Ranking uses each learner’s best completed collection. The overall score is that collection’s four-skill average out of 75."}
               </p>
             </div>
           )}
@@ -696,7 +705,12 @@ export function LeaderboardModule({
             <ul className="mt-2 space-y-1.5 text-[11px] leading-relaxed text-slate-500">
               <li>· Every skill is scored out of 75.</li>
               <li>· Your overall score is the average of all four skills.</li>
-              <li>· Complete profiles only: all four skills must be submitted.</li>
+              <li>
+                ·{" "}
+                {collectionTitle
+                  ? `Complete ${collectionTitle} profiles only: all four skills must be submitted.`
+                  : "Complete collection profiles only: all four skills must be submitted."}
+              </li>
               <li>· Official bands: 38–50 B1, 51–64 B2, 65–75 C1.</li>
               <li>· Ties are ordered by the earlier completion time.</li>
             </ul>
