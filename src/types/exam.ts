@@ -4,7 +4,9 @@ export type ModuleId =
   | "listening"
   | "writing"
   | "speaking"
-  | "dictionary";
+  | "dictionary"
+  | "tutor"
+  | "leaderboard";
 
 export type ExamPhase = "ready" | "active" | "submitted" | "locked";
 
@@ -36,7 +38,6 @@ export interface GapSegment {
   gapId?: string;
   number?: number;
   acceptedAnswers?: string[];
-  hint?: string;
 }
 
 export interface ReadingPart {

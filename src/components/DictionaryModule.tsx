@@ -3,8 +3,10 @@ import {
   AlertCircle,
   ArrowRight,
   BookOpen,
+  CheckCircle2,
   Eraser,
   FileUp,
+  Loader2,
   Search,
   Volume2,
 } from "lucide-react";
@@ -18,6 +20,10 @@ import {
 } from "../data/cefrContent";
 import type { DictionaryEntry, SvgShapeSpec } from "../types/exam";
 import { lookupDictionaryFree } from "../utils/dictionaryLookup";
+import {
+  DocumentParseError,
+  parseDocumentFile,
+} from "../utils/documentParsing";
 import { tokenizeArticleParagraph } from "../utils/examLogic";
 
 const HIGHLIGHT_STORAGE_KEY = "cefr-exam-studio:highlighted-words:v1";
@@ -131,6 +137,9 @@ export function DictionaryModule() {
   const [highlightedWords, setHighlightedWords] = useState<string[]>(
     loadHighlightedWords
   );
+  const [isReadingDocument, setIsReadingDocument] = useState<boolean>(false);
+  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const highlightedSet = useMemo(
     () => new Set(highlightedWords.map((word) => word.toLowerCase())),
@@ -194,12 +203,32 @@ export function DictionaryModule() {
   const handleUploadDocument = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
-    const file = e.target.files?.[0];
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
     if (!file) return;
-    const text = await file.text();
-    setArticleTitle(file.name.replace(/\.[^.]+$/, ""));
-    setArticleText(text);
-    setIsEditingText(false);
+
+    setIsReadingDocument(true);
+    setUploadNotice(null);
+    setUploadError(null);
+
+    try {
+      const parsed = await parseDocumentFile(file);
+      setArticleTitle(file.name.replace(/\.[^.]+$/, ""));
+      setArticleText(parsed.text);
+      setIsEditingText(false);
+      setUploadNotice(
+        `${file.name} · ${parsed.format.toUpperCase()} · ${parsed.text.length.toLocaleString()} characters extracted${parsed.truncated ? " (truncated)" : ""}.`
+      );
+    } catch (error) {
+      setUploadError(
+        error instanceof DocumentParseError
+          ? error.message
+          : "Could not read this document. Try a .txt, .md, .pdf or .docx file."
+      );
+    } finally {
+      setIsReadingDocument(false);
+    }
   };
 
   const handleMouseSelection = () => {
@@ -446,13 +475,26 @@ export function DictionaryModule() {
                 <span>Clear highlights ({highlightedWords.length})</span>
               </button>
 
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0">
-                <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Upload Text (.txt/.md)</span>
+              <label
+                className={`inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0 ${
+                  isReadingDocument ? "cursor-wait opacity-60" : "cursor-pointer"
+                }`}
+              >
+                {isReadingDocument ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>
+                  {isReadingDocument
+                    ? "Reading document…"
+                    : "Upload .txt / .md / .pdf / .docx"}
+                </span>
                 <input
                   type="file"
-                  accept=".txt,.md,text/plain"
+                  accept=".txt,.md,.markdown,.pdf,.docx,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                   onChange={handleUploadDocument}
+                  disabled={isReadingDocument}
                   className="sr-only"
                 />
               </label>
@@ -466,6 +508,26 @@ export function DictionaryModule() {
               </button>
             </div>
           </div>
+
+          {uploadNotice && (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900"
+            >
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+              <span>{uploadNotice}</span>
+            </div>
+          )}
+
+          {uploadError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+              <span>{uploadError}</span>
+            </div>
+          )}
 
           {isEditingText ? (
             <div className="space-y-3">

@@ -8,5 +8,8 @@ coverage/
 .env*
 !.env.example
 
+# Local account / leaderboard fallback data
+/data/
+
 # Local Netlify folder
 .netlify

@@ -26,7 +26,6 @@ export const READING_PARTS: ReadingPart[] = [
         gapId: "r-p1-g1",
         number: 1,
         acceptedAnswers: ["encourage", "support"],
-        hint: "verb",
       },
       {
         type: "text",
@@ -38,7 +37,6 @@ export const READING_PARTS: ReadingPart[] = [
         gapId: "r-p1-g2",
         number: 2,
         acceptedAnswers: ["connection", "relationship", "contact"],
-        hint: "noun",
       },
       {
         type: "text",
@@ -50,7 +48,6 @@ export const READING_PARTS: ReadingPart[] = [
         gapId: "r-p1-g3",
         number: 3,
         acceptedAnswers: ["put", "create", "place"],
-        hint: "verb",
       },
       {
         type: "text",
@@ -62,7 +59,6 @@ export const READING_PARTS: ReadingPart[] = [
         gapId: "r-p1-g4",
         number: 4,
         acceptedAnswers: ["variety", "range", "selection"],
-        hint: "noun",
       },
       {
         type: "text",
@@ -79,7 +75,6 @@ export const READING_PARTS: ReadingPart[] = [
           "co-operation",
           "communication",
         ],
-        hint: "noun",
       },
       {
         type: "text",
@@ -91,7 +86,6 @@ export const READING_PARTS: ReadingPart[] = [
         gapId: "r-p1-g6",
         number: 6,
         acceptedAnswers: ["escape", "break", "retreat"],
-        hint: "noun",
       },
       {
         type: "text",
@@ -494,7 +488,6 @@ export const READING_PARTS: ReadingPart[] = [
         gapId: "r-p5-g30",
         number: 30,
         acceptedAnswers: ["sleep"],
-        hint: "verb",
       },
       {
         type: "text",
@@ -506,7 +499,6 @@ export const READING_PARTS: ReadingPart[] = [
         gapId: "r-p5-g31",
         number: 31,
         acceptedAnswers: ["cross-border", "cross border", "border"],
-        hint: "adjective",
       },
       {
         type: "text",
@@ -518,7 +510,6 @@ export const READING_PARTS: ReadingPart[] = [
         gapId: "r-p5-g32",
         number: 32,
         acceptedAnswers: ["privacy", "comfort"],
-        hint: "noun",
       },
       {
         type: "text",
@@ -530,7 +521,6 @@ export const READING_PARTS: ReadingPart[] = [
         gapId: "r-p5-g33",
         number: 33,
         acceptedAnswers: ["useful", "valuable", "normal"],
-        hint: "adjective",
       },
       {
         type: "text",
@@ -542,7 +532,6 @@ export const READING_PARTS: ReadingPart[] = [
         gapId: "r-p5-g34",
         number: 34,
         acceptedAnswers: ["investment", "funding", "subsidies"],
-        hint: "noun",
       },
       {
         type: "text",
@@ -553,7 +542,6 @@ export const READING_PARTS: ReadingPart[] = [
         gapId: "r-p5-g35",
         number: 35,
         acceptedAnswers: ["realistic"],
-        hint: "adjective",
       },
       {
         type: "text",

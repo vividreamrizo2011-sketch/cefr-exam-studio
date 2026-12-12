@@ -286,7 +286,7 @@ export function ReadingModule({ onScore }: ReadingModuleProps) {
                               [gapId]: e.target.value,
                             }))
                           }
-                          placeholder={seg.hint ?? "word"}
+                          placeholder="word"
                           aria-label={`Gap ${seg.number}`}
                           className={`w-32 rounded border bg-white px-2 py-0.5 text-sm font-medium text-slate-900 focus:border-blue-600 focus:outline-none disabled:bg-slate-100 ${
                             itemFeedback

@@ -147,7 +147,6 @@ export const LISTENING_PARTS: ListeningPart[] = [
         gapId: "l-p2-g9",
         number: 9,
         acceptedAnswers: ["july"],
-        hint: "month",
       },
       {
         type: "text",
@@ -158,7 +157,6 @@ export const LISTENING_PARTS: ListeningPart[] = [
         gapId: "l-p2-g10",
         number: 10,
         acceptedAnswers: ["town", "town hall"],
-        hint: "place",
       },
       {
         type: "text",
@@ -169,7 +167,6 @@ export const LISTENING_PARTS: ListeningPart[] = [
         gapId: "l-p2-g11",
         number: 11,
         acceptedAnswers: ["wednesday"],
-        hint: "day",
       },
       {
         type: "text",
@@ -180,7 +177,6 @@ export const LISTENING_PARTS: ListeningPart[] = [
         gapId: "l-p2-g12",
         number: 12,
         acceptedAnswers: ["medium", "m"],
-        hint: "size",
       },
       {
         type: "text",
@@ -191,7 +187,6 @@ export const LISTENING_PARTS: ListeningPart[] = [
         gapId: "l-p2-g13",
         number: 13,
         acceptedAnswers: ["information", "info"],
-        hint: "desk",
       },
       {
         type: "text",
@@ -202,7 +197,6 @@ export const LISTENING_PARTS: ListeningPart[] = [
         gapId: "l-p2-g14",
         number: 14,
         acceptedAnswers: ["water"],
-        hint: "bottle",
       },
       {
         type: "text",
@@ -490,7 +484,6 @@ export const LISTENING_PARTS: ListeningPart[] = [
         gapId: "l-p6-g30",
         number: 30,
         acceptedAnswers: ["data", "information"],
-        hint: "noun",
       },
       {
         type: "text",
@@ -502,7 +495,6 @@ export const LISTENING_PARTS: ListeningPart[] = [
         gapId: "l-p6-g31",
         number: 31,
         acceptedAnswers: ["mobile apps", "apps", "mobile applications"],
-        hint: "technology",
       },
       {
         type: "text",
@@ -514,7 +506,6 @@ export const LISTENING_PARTS: ListeningPart[] = [
         gapId: "l-p6-g32",
         number: 32,
         acceptedAnswers: ["volume", "amount", "quantity"],
-        hint: "noun",
       },
       {
         type: "text",
@@ -526,7 +517,6 @@ export const LISTENING_PARTS: ListeningPart[] = [
         gapId: "l-p6-g33",
         number: 33,
         acceptedAnswers: ["air quality", "air pollution", "pollution"],
-        hint: "environment",
       },
       {
         type: "text",
@@ -538,7 +528,6 @@ export const LISTENING_PARTS: ListeningPart[] = [
         gapId: "l-p6-g34",
         number: 34,
         acceptedAnswers: ["results", "findings"],
-        hint: "noun",
       },
       {
         type: "text",
@@ -550,7 +539,6 @@ export const LISTENING_PARTS: ListeningPart[] = [
         gapId: "l-p6-g35",
         number: 35,
         acceptedAnswers: ["accuracy", "reliability"],
-        hint: "noun",
       },
       {
         type: "text",

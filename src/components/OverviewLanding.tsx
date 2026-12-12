@@ -2,11 +2,13 @@ import type { ReactNode } from "react";
 import {
   ArrowRight,
   BookOpen,
+  Bot,
   Headphones,
   Languages,
   Mic,
   PenTool,
   ShieldAlert,
+  Trophy,
 } from "lucide-react";
 import type { ModuleId } from "../types/exam";
 
@@ -75,10 +77,32 @@ const MODULES: {
     title: "Smart Dictionary & Reading Assistant",
     meta: "ENG → UZB · Definitions, IPA, Uzbek Translation & Images",
     description:
-      "Read the built-in article or upload your own, then click unknown words to inspect English definitions, IPA spelling, an instant Uzbek translation, and an illustration. Highlights stay visible as you read.",
+      "Read the built-in article or upload your own .txt, .md, .pdf or .docx file, then click unknown words to inspect English definitions, IPA spelling, an instant Uzbek translation, and an illustration. Highlights stay visible as you read.",
     icon: Languages,
     accentClass: "bg-emerald-50 text-emerald-700 ring-emerald-100",
     cta: "Open Dictionary",
+  },
+  {
+    id: "tutor",
+    index: "06",
+    title: "AI Tutor — Chat & Voice",
+    meta: "Free Text AI · Browser Voice Input · Spoken Replies",
+    description:
+      "Ask Mira about grammar, vocabulary, writing feedback or speaking practice. Type your question or use the microphone; replies are read aloud in English. No sign-in or API key is needed.",
+    icon: Bot,
+    accentClass: "bg-violet-50 text-violet-700 ring-violet-100",
+    cta: "Open AI Tutor",
+  },
+  {
+    id: "leaderboard",
+    index: "07",
+    title: "Leaderboard & Accounts",
+    meta: "Optional Free Account · Four-Skill Average · Global Ranking",
+    description:
+      "Create a free account to sync your four skill scores across devices and compare your overall result with other learners. Complete all four papers to enter the ranked leaderboard.",
+    icon: Trophy,
+    accentClass: "bg-amber-50 text-amber-700 ring-amber-100",
+    cta: "Open Leaderboard",
   },
 ];
 
@@ -109,9 +133,10 @@ export function OverviewLanding({
               Train across the complete four-paper CEFR exam—Reading, Listening,
               Writing, and Speaking—with 35-question receptive papers, a
               three-task writing booklet, staged speaking prompts, and an
-              interactive vocabulary assistant powered by free AI and open
-              dictionary data. Each skill is scored out of 75 and combined into
-              one overall band. No account or API key is needed.
+              interactive vocabulary assistant plus a free AI chat and voice
+              tutor. Each skill is scored out of 75 and combined into one overall
+              band. The exam works without an account; a free account optionally
+              syncs your scores to the global leaderboard.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-4">
               <button
